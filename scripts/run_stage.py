@@ -1,6 +1,6 @@
 """Run one (resumable) stage of the honest-evaluation study:  python scripts/run_stage.py <stage> [...]
 
-stages: tune | select | final | report | hard | all
+stages: tune | hardsel | select | final | report | hard | all
 """
 import json
 import sys
@@ -18,8 +18,12 @@ def main(stages):
         if st == "tune":
             P.stage_tune(c, log=lambda s: print(s, flush=True))
             P.stage_tune_dl(c)
+        elif st == "hardsel":
+            P.stage_hard_selection(c, log=lambda s: print(s, flush=True))
         elif st == "select":
-            print(json.dumps(P.summarize_tuning()["selection"], indent=1))
+            P.summarize_tuning()
+            sel = P.select_final()
+            print(json.dumps({k: v for k, v in sel.items() if k not in ("candidates", "chosen_per_family", "configs")}, indent=1))
         elif st == "final":
             P.stage_final(c, json.loads((P.RES / "selection.json").read_text()), log=lambda s: print(s, flush=True))
         elif st == "report":
@@ -30,7 +34,7 @@ def main(stages):
             for tag, fam in dict(tags).items() if False else tags:
                 P.run_hard(c, tag, fam, sel["configs"][fam], log=lambda s: print(s, flush=True))
         elif st == "all":
-            main(["tune", "select", "final", "report", "hard"])
+            main(["tune", "hardsel", "select", "final", "report", "hard"])
 
 
 if __name__ == "__main__":

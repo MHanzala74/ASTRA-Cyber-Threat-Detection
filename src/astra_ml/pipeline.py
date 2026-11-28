@@ -392,3 +392,77 @@ def shap_global(c, n=20_000) -> dict:
     out["zero_importance_features"] = [data.FEATURES[i] for i in np.flatnonzero(allphi == 0)]
     (RES / "treeshap_global.json").write_text(json.dumps(out, indent=1))
     return out
+
+
+# ------------------------------------------------------------------ selection with a hard criterion
+SEL_LOSO = [1, 6, 7]   # FTP-Patator, slowloris, Slowhttptest (selection folds; see docs/selection_rule.md)
+
+
+def candidates(top_k=3):
+    rows = jl_read(RES / "tuning_trials.jsonl") + jl_read(RES / "tuning_trials_dl.jsonl")
+    out = []
+    for fam in FAMILIES:
+        r = sorted([x for x in rows if x["family"] == fam], key=lambda x: -x["val_macro_f1"])[:top_k]
+        out += r
+    return out
+
+
+def stage_hard_selection(c, top_k=3, log=print):
+    fh_path = RES / "selection_hard_folds.jsonl"
+    done = {(r["family"], r["trial"], r["held"]) for r in jl_read(fh_path)}
+    fh = open(fh_path, "a")
+    sp = c.sp
+    for cand in candidates(top_k):
+        for s in SEL_LOSO:
+            key = (cand["family"], cand["trial"], SUBN[s])
+            if key in done:
+                continue
+            tr = sp["tr"][c.sub[sp["tr"]] != s]
+            held_tr = sp["tr"][c.sub[sp["tr"]] == s]
+            te = np.union1d(sp["val"], held_tr)
+            trc = S.capped_subsample(c.y, tr, CAP_TUNE, 0)
+            probs, secs, _ = fit_predict(cand["family"], cand["config"], c.X[trc], c.y[trc], {"te": c.X[te]}, seed=0)
+            p = probs["te"].argmax(1)
+            mt = M.metrics_from_cm(M.confusion(c.y[te], p))
+            held = c.sub[te] == s
+            k = int(data.SUBTYPE_TO_CLASS_ID[s])
+            row = {"family": cand["family"], "trial": cand["trial"], "held": SUBN[s], "macro_f1": mt["macro_f1"],
+                   "held_n": int(held.sum()), "held_flagged_any_threat": float((p[held] != 0).mean()),
+                   "held_recall_own_class": float((p[held] == k).mean()), "fit_seconds": round(secs, 1)}
+            fh.write(json.dumps(row) + "\n"); fh.flush()
+            log(f"hardsel {cand['family']}#{cand['trial']} -{SUBN[s]}: macro-F1 {mt['macro_f1']:.4f}")
+
+
+def select_final() -> dict:
+    """Apply docs/selection_rule.md and write results/selection.json (both rankings are stored)."""
+    cands = candidates()
+    hard = jl_read(RES / "selection_hard_folds.jsonl")
+    tab = []
+    for cd in cands:
+        folds = [h for h in hard if h["family"] == cd["family"] and h["trial"] == cd["trial"]]
+        if len(folds) < len(SEL_LOSO):
+            continue
+        tab.append({"family": cd["family"], "trial": cd["trial"], "config": cd["config"],
+                    "val_macro_f1": cd["val_macro_f1"], "hard_score": float(np.mean([h["macro_f1"] for h in folds])),
+                    "hard_folds": {h["held"]: h["macro_f1"] for h in folds},
+                    "held_flagged_any_threat": {h["held"]: h["held_flagged_any_threat"] for h in folds}})
+    def best(rows):
+        top = max(r["hard_score"] for r in rows)
+        near = [r for r in rows if top - r["hard_score"] < 0.002]
+        return max(near, key=lambda r: r["val_macro_f1"])
+    chosen = {}
+    for fam in FAMILIES:
+        rows = [r for r in tab if r["family"] == fam]
+        if rows:
+            chosen[fam] = best(rows)
+    overall = best(list(chosen.values()))
+    by_val = max(chosen.values(), key=lambda r: r["val_macro_f1"])
+    sel = {"rule": "docs/selection_rule.md", "candidates": tab, "chosen_per_family": {f: {k: v for k, v in r.items() if k != "config"} | {"config": r["config"]} for f, r in chosen.items()},
+           "configs": {f: r["config"] for f, r in chosen.items()},
+           "best_overall": overall["family"], "best_overall_by_hard_score": overall["family"],
+           "best_overall_by_in_distribution_val": by_val["family"],
+           "rankings_disagree": overall["family"] != by_val["family"] or any(
+               max([r for r in tab if r["family"] == f], key=lambda r: r["val_macro_f1"])["trial"] != chosen[f]["trial"] for f in chosen),
+           "best_treeshap_compatible": "xgb" if "xgb" in chosen else None}
+    (RES / "selection.json").write_text(json.dumps(sel, indent=1))
+    return sel
