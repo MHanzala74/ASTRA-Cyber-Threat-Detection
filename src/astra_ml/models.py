@@ -13,7 +13,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import FunctionTransformer, StandardScaler
 
-TREE_FAMILIES = ["rf", "et", "xgb", "lgbm"]
+TREE_FAMILIES = ["rf", "xgb", "lgbm"]  # ExtraTrees was dropped for compute (same inductive bias as RF)
 FAMILIES = ["lr"] + TREE_FAMILIES
 
 
@@ -40,16 +40,16 @@ def sample_config(family: str, rng: np.random.Generator) -> dict:
     if family == "lr":
         return {"C": _loguniform(rng, 1e-3, 1e2), "class_weight": cw}
     if family in ("rf", "et"):
-        return {"n_estimators": ch([100, 200, 300]), "max_depth": ch([None, 16, 24]),
+        return {"n_estimators": ch([100, 200]), "max_depth": ch([None, 16, 24]),
                 "min_samples_leaf": ch([1, 2, 5]), "max_features": ch(["sqrt", 0.3, 0.5]),
                 "class_weight": cw}
     if family == "xgb":
-        return {"n_estimators": ch([100, 200, 300, 400]), "learning_rate": _loguniform(rng, 0.03, 0.3),
-                "max_depth": ch([4, 6, 8, 10]), "subsample": ch([0.6, 0.8, 1.0]),
+        return {"n_estimators": ch([100, 200, 300]), "learning_rate": _loguniform(rng, 0.03, 0.3),
+                "max_depth": ch([4, 6, 8]), "subsample": ch([0.6, 0.8, 1.0]),
                 "colsample_bytree": ch([0.5, 0.8, 1.0]), "min_child_weight": ch([1, 5, 10]),
                 "reg_lambda": ch([1.0, 5.0, 10.0]), "class_weight": cw}
     if family == "lgbm":
-        return {"n_estimators": ch([100, 200, 300, 400]), "learning_rate": _loguniform(rng, 0.03, 0.3),
+        return {"n_estimators": ch([100, 200, 300]), "learning_rate": _loguniform(rng, 0.03, 0.3),
                 "num_leaves": ch([15, 31, 63, 127]), "min_child_samples": ch([10, 20, 50, 100]),
                 "subsample": ch([0.6, 0.8, 1.0]), "colsample_bytree": ch([0.5, 0.8, 1.0]),
                 "reg_lambda": ch([0.0, 1.0, 5.0, 10.0]), "class_weight": cw}

@@ -1,0 +1,394 @@
+"""Cache-aware, resumable stages of the honest-evaluation study.
+
+All long computations append results to disk after every unit of work, so an interrupted run
+resumes where it stopped. Heavy intermediate arrays live in ``ASTRA_WORK_DIR`` (not committed);
+metrics and figures are written to ``results/``.
+"""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import tempfile
+import time
+from pathlib import Path
+from types import SimpleNamespace
+
+import joblib
+import numpy as np
+
+from . import data, experiments as E, metrics as M, models as MD, splits as S
+
+REPO = Path(__file__).resolve().parents[2]
+WORK = Path(os.environ.get("ASTRA_WORK_DIR", "/home/claude/work/cache"))
+RES = REPO / "results"
+DL_PY = os.environ.get("ASTRA_DL_PYTHON", "/home/claude/venv_dl/bin/python")
+DL_SCRIPT = REPO / "src" / "astra_ml" / "dl_jax.py"
+
+CHUNK, SEED = 500, 42                 # chunk size (rows) for grouping; split seed
+CAP_TUNE, CAP_FINAL, CAP_HARD = 60_000, 300_000, 60_000   # per-class training caps
+N_TRIALS = 8                          # identical random-search budget for every family
+FAMILIES = ["lr", "rf", "xgb", "lgbm", "dl"]
+LOSO = [1, 2, 4, 5, 6, 7]             # FTP, SSH, Hulk, GoldenEye, slowloris, Slowhttptest
+CLS = data.CLASSES
+SUBN = data.SUBTYPE_NAMES
+
+
+def jl_read(path):
+    p = Path(path)
+    return [json.loads(l) for l in p.read_text().splitlines() if l.strip()] if p.exists() else []
+
+
+def context() -> SimpleNamespace:
+    ds = data.load_dataset(WORK / "dataset.npz")
+    c = SimpleNamespace(**{k: ds[k] for k in ["X", "y", "sub", "raw_idx", "Xo", "subo", "raw_idx_o", "overlap_o"]})
+    c.chunk = S.assign_chunks(len(c.y), CHUNK)
+    f = WORK / "split.npz"
+    if f.exists():
+        c.sp = dict(np.load(f))
+    else:
+        c.sp = S.outer_inner(c.y, c.chunk, SEED)
+        np.savez(f, **c.sp)
+    return c
+
+
+def split_summary(c) -> dict:
+    out = {"chunk_size": CHUNK, "seed": SEED, "n_chunks_total": int(len(np.unique(c.chunk)))}
+    for name in ["tr", "val", "dev", "test"]:
+        idx = c.sp[name]
+        out[name] = {"rows": int(len(idx)), "chunks": int(len(np.unique(c.chunk[idx]))),
+                     "per_class": S.group_counts(c.y[idx], c.chunk[idx], CLS)}
+    (RES / "split_summary.json").write_text(json.dumps(out, indent=1))
+    return out
+
+
+# ------------------------------------------------------------------ tuning
+def stage_tune(c, families=("lr", "rf", "xgb", "lgbm"), n_trials=N_TRIALS, log=print):
+    for fam in families:
+        E.tune_family(fam, c.X, c.y, c.sp["tr"], c.sp["val"], n_trials, CAP_TUNE, 0, RES / "tuning_trials.jsonl", log=log)
+
+
+def stage_tune_dl(c, n_trials=N_TRIALS):
+    sub = S.capped_subsample(c.y, c.sp["tr"], CAP_TUNE, 0)           # identical subsample as the other families
+    f = WORK / "tune_dl.npz"
+    if not f.exists():
+        np.savez(f, Xtr=c.X[sub], ytr=c.y[sub], Xva=c.X[c.sp["val"]], yva=c.y[c.sp["val"]])
+    subprocess.run([DL_PY, str(DL_SCRIPT), "tune", "--data", str(f), "--trials", str(n_trials), "--seed", "0",
+                    "--out", str(WORK / "tune_dl.json")], check=True)
+    src = WORK / "tune_dl.json.jsonl"
+    (RES / "tuning_trials_dl.jsonl").write_text(src.read_text())
+
+
+def summarize_tuning() -> dict:
+    rows = jl_read(RES / "tuning_trials.jsonl") + jl_read(RES / "tuning_trials_dl.jsonl")
+    summ = {}
+    for fam in FAMILIES:
+        r = [x for x in rows if x["family"] == fam]
+        if not r:
+            continue
+        best = max(r, key=lambda x: x["val_macro_f1"])
+        v = np.array([x["val_macro_f1"] for x in r])
+        summ[fam] = {"trials": len(r), "train_rows_per_trial": r[0]["n_train"], "val_rows": r[0]["n_val"],
+                     "compute_seconds_total": round(sum(x["fit_seconds"] for x in r), 1),
+                     "val_macro_f1_best": best["val_macro_f1"], "val_macro_f1_median": float(np.median(v)),
+                     "val_macro_f1_worst": float(v.min()), "best_trial": best["trial"], "best_config": best["config"]}
+    sel = {"best_overall": max(summ, key=lambda f: summ[f]["val_macro_f1_best"]),
+           "best_treeshap_compatible": "xgb" if "xgb" in summ else None,
+           "configs": {f: summ[f]["best_config"] for f in summ},
+           "criterion": "validation macro-F1 on inner-validation chunks (test fold untouched)"}
+    (RES / "tuning_summary.json").write_text(json.dumps(summ, indent=1))
+    (RES / "selection.json").write_text(json.dumps(sel, indent=1))
+    return {"summary": summ, "selection": sel}
+
+
+# ------------------------------------------------------------------ fitting helpers
+def fit_predict(fam, cfg, Xtr, ytr, evals: dict, seed=0):
+    """Fit one model and return ({name: proba}, seconds, model or None). DL runs in its own env."""
+    if fam == "dl":
+        with tempfile.TemporaryDirectory(dir=WORK) as td:
+            td = Path(td)
+            np.savez(td / "d.npz", Xtr=Xtr, ytr=ytr, **{f"eval_{k}": v for k, v in evals.items()})
+            (td / "cfg.json").write_text(json.dumps(cfg))
+            subprocess.run([DL_PY, str(DL_SCRIPT), "fit", "--data", str(td / "d.npz"), "--config", str(td / "cfg.json"),
+                            "--out", str(td / "m.npz"), "--seed", str(seed)], check=True, stdout=subprocess.DEVNULL)
+            z = np.load(td / "m.npz")
+            probs = {k: z[f"proba_{k}"].astype(np.float32) for k in evals}
+            secs = float(z["fit_seconds"])
+            if os.environ.get("ASTRA_KEEP_DL"):
+                import shutil; shutil.copy(td / "m.npz", WORK / "dl_model.npz")
+        return probs, secs, None
+    m, secs = MD.fit(fam, cfg, Xtr, ytr, seed)
+    return {k: m.predict_proba(v).astype(np.float32) for k, v in evals.items()}, secs, m
+
+
+def scaled_features(c):
+    """RobustScaler (as in the deployed API) fit on the dev rows only; features cached as float32."""
+    from sklearn.preprocessing import RobustScaler
+    f, fo, fs = WORK / "Xs.npy", WORK / "Xos.npy", WORK / "scaler.pkl"
+    if f.exists() and fs.exists():
+        return np.load(f, mmap_mode="r"), np.load(fo), joblib.load(fs)
+    sc = RobustScaler().fit(c.X[c.sp["dev"]])
+    Xs = np.empty(c.X.shape, dtype=np.float32)
+    for i in range(0, len(c.X), 200_000):
+        Xs[i:i + 200_000] = sc.transform(c.X[i:i + 200_000])
+    np.save(f, Xs); np.save(fo, sc.transform(c.Xo).astype(np.float32)); joblib.dump(sc, fs)
+    return np.load(f, mmap_mode="r"), np.load(fo), sc
+
+
+def final_specs(sel, c):
+    cfgs = sel["configs"]
+    rf_cfg = {**cfgs["rf"], "max_samples": int(min(CAP_TUNE * 3.1, 187_000))}
+    return {
+        "lr": ("lr", cfgs["lr"]), "rf": ("rf", rf_cfg), "xgb": ("xgb", cfgs["xgb"]),
+        "lgbm": ("lgbm", cfgs["lgbm"]), "dl": ("dl", cfgs["dl"]),
+        "rf_shipped_cfg": ("rf", {**MD.SHIPPED_RF, "max_samples": 187_000}),
+        "xgb_shipped_cfg": ("xgb", MD.SHIPPED_XGB),
+    }
+
+
+def stage_final(c, sel, names=None, log=print):
+    """Fit every selected configuration on the same final training set and save test/OOS probabilities."""
+    Xs, Xos, sc = scaled_features(c)
+    ftr = S.capped_subsample(c.y, c.sp["dev"], CAP_FINAL, 1)
+    te = c.sp["test"]
+    for name, (fam, cfg) in final_specs(sel, c).items():
+        if names and name not in names:
+            continue
+        out = WORK / f"final_{name}.npz"
+        if out.exists():
+            continue
+        scaled = fam in ("rf", "xgb", "lgbm")      # trees see API-style scaled features; LR/DL do their own transform
+        Xtr = Xs[ftr] if scaled else c.X[ftr]
+        ev = {"test": (Xs[te] if scaled else c.X[te]), "oos": (Xos if scaled else c.Xo)}
+        probs, secs, m = fit_predict(fam, cfg, np.ascontiguousarray(Xtr), c.y[ftr], ev, seed=0)
+        np.savez_compressed(out, proba_test=probs["test"], proba_oos=probs["oos"], fit_seconds=secs,
+                            n_train=len(ftr), cfg=json.dumps(cfg), family=fam, scaled=scaled)
+        if name in ("xgb", "rf", "lgbm", "xgb_shipped_cfg") and m is not None:
+            joblib.dump(m, WORK / f"model_{name}.pkl", compress=3)
+        log(f"final {name}: fit {secs:.0f}s on {len(ftr)} rows")
+    return ftr
+
+
+def _ci(x):
+    return {"point": x[0], "lo": x[1], "hi": x[2]} if isinstance(x, tuple) else x
+
+
+def report_final(c, sel) -> dict:
+    """Test-fold metrics for every final model with group-bootstrap CIs (groups = 500-row chunks)."""
+    from sklearn.metrics import average_precision_score
+    te = c.sp["test"]; yt, g = c.y[te], c.chunk[te]
+    preds, probs = {}, {}
+    for name in final_specs(sel, c):
+        f = WORK / f"final_{name}.npz"
+        if f.exists():
+            z = np.load(f); probs[name] = z["proba_test"]; preds[name] = probs[name].argmax(1)
+    if "rf" in preds and "xgb" in preds:
+        preds["fusion_tuned_rf_xgb"] = M.fuse_rf_xgb(preds["rf"], preds["xgb"])
+    if "rf_shipped_cfg" in preds and "xgb_shipped_cfg" in preds:
+        preds["fusion_shipped_cfg"] = M.fuse_rf_xgb(preds["rf_shipped_cfg"], preds["xgb_shipped_cfg"])
+    out = {"n_test": int(len(te)), "n_test_chunks": int(len(np.unique(g))),
+           "test_rows_per_class": {CLS[i]: int((yt == i).sum()) for i in range(5)},
+           "test_chunks_per_class": {CLS[i]: int(len(np.unique(g[yt == i]))) for i in range(5)}, "models": {}}
+    for name, p in preds.items():
+        cm_g, _ = M.cm_by_group(yt, p, g)
+        point = M.metrics_from_cm(cm_g.sum(0)); ci = M.group_bootstrap(cm_g, 2000, seed=0)
+        rec = {"metrics": point, "ci95": ci, "confusion": cm_g.sum(0).astype(int).tolist()}
+        if name in probs:
+            rec["pr_auc"] = {CLS[i]: float(average_precision_score(yt == i, probs[name][:, i])) for i in range(5)}
+        z = np.load(WORK / f"final_{name}.npz") if (WORK / f"final_{name}.npz").exists() else None
+        if z is not None:
+            rec["fit_seconds"] = float(z["fit_seconds"]); rec["n_train"] = int(z["n_train"]); rec["config"] = json.loads(str(z["cfg"]))
+        out["models"][name] = rec
+    (RES / "final_test_metrics.json").write_text(json.dumps(out, indent=1))
+    return out
+
+
+# ------------------------------------------------------------------ hard protocols
+def hard_protocol_defs(c):
+    sub, sp, y = c.sub, c.sp, c.y
+    allidx = np.arange(len(y))
+    protos = [("standard_chunk_holdout", sp["dev"], sp["test"], None)]
+    for s in LOSO:
+        held = sp["dev"][sub[sp["dev"]] == s]
+        protos.append((f"loso:{SUBN[s]}", sp["dev"][sub[sp["dev"]] != s], np.union1d(sp["test"], held), s))
+    last_c = np.concatenate([np.flatnonzero(y == k)[int(0.8 * (y == k).sum()):] for k in range(5)])
+    protos.append(("block_classwise_last20", np.setdiff1d(allidx, last_c), np.sort(last_c), None))
+    last_s = np.concatenate([np.flatnonzero(sub == s)[int(0.8 * (sub == s).sum()):] for s in range(data.N_IN_SCOPE_SUBTYPES)])
+    protos.append(("block_subtype_last20", np.setdiff1d(allidx, last_s), np.sort(last_s), None))
+    return protos
+
+
+def run_hard(c, tag, fam, cfg, jsonl=None, log=print):
+    jsonl = jsonl or RES / "hard_protocols.jsonl"
+    done = {(r["model"], r["protocol"]) for r in jl_read(jsonl)}
+    fh = open(jsonl, "a")
+    for pname, tr, te, held in hard_protocol_defs(c):
+        if (tag, pname) in done:
+            continue
+        trc = S.capped_subsample(c.y, tr, CAP_HARD, 0)
+        probs, secs, _ = fit_predict(fam, cfg, c.X[trc], c.y[trc], {"te": c.X[te]}, seed=0)
+        p = probs["te"].argmax(1)
+        yt, g, st = c.y[te], c.chunk[te], c.sub[te]
+        cm_g, _ = M.cm_by_group(yt, p, g)
+        row = {"model": tag, "family": fam, "protocol": pname, "n_train_fit": int(len(trc)), "n_test": int(len(te)),
+               "test_unique_flows_per_class": {CLS[i]: int((yt == i).sum()) for i in range(5)},
+               "test_unique_flows_per_subtype": {SUBN[s]: int((st == s).sum()) for s in np.unique(st)},
+               "train_rows_per_subtype": {SUBN[s]: int((c.sub[tr] == s).sum()) for s in range(data.N_IN_SCOPE_SUBTYPES)},
+               "n_test_chunks": int(cm_g.shape[0]), "metrics": M.metrics_from_cm(cm_g.sum(0)),
+               "ci95": M.group_bootstrap(cm_g, 1000, seed=0), "fit_seconds": round(secs, 1)}
+        by_sub = {}
+        for s in np.unique(st):
+            m = st == s; k = int(data.SUBTYPE_TO_CLASS_ID[s])
+            r_all = M.group_bootstrap_rate(p[m] == k, g[m], 1000, 0)
+            r_any = M.group_bootstrap_rate(p[m] != 0, g[m], 1000, 0) if k != 0 else None
+            by_sub[SUBN[s]] = {"n": int(m.sum()), "n_chunks": r_all[3],
+                               "recall_as_own_class": {"point": r_all[0], "lo": r_all[1], "hi": r_all[2]},
+                               "flagged_as_any_threat": ({"point": r_any[0], "lo": r_any[1], "hi": r_any[2]} if r_any else None),
+                               "predicted_class_counts": {CLS[j]: int((p[m] == j).sum()) for j in range(5)}}
+        row["by_subtype"] = by_sub
+        if held is not None:
+            row["held_out_subtype"] = SUBN[held]
+        fh.write(json.dumps(row) + "\n"); fh.flush()
+        log(f"{tag} {pname}: macro-F1 {row['metrics']['macro_f1']:.4f} ({secs:.0f}s)")
+
+
+# ------------------------------------------------------------------ probes
+def oos_report(c, sel) -> dict:
+    """How each final model treats attack types it was never trained on (Bot, Web Attack x3, Heartbleed)."""
+    g = (c.raw_idx_o // CHUNK).astype(np.int64)
+    preds = {}
+    for name in final_specs(sel, c):
+        f = WORK / f"final_{name}.npz"
+        if f.exists():
+            preds[name] = np.load(f)["proba_oos"].argmax(1)
+    if "rf" in preds and "xgb" in preds:
+        preds["fusion_tuned_rf_xgb"] = M.fuse_rf_xgb(preds["rf"], preds["xgb"])
+    if "rf_shipped_cfg" in preds and "xgb_shipped_cfg" in preds:
+        preds["fusion_shipped_cfg"] = M.fuse_rf_xgb(preds["rf_shipped_cfg"], preds["xgb_shipped_cfg"])
+    out = {"note": "flagged = predicted as any threat class (not benign); no OOS class exists in the label set",
+           "rows_identical_to_in_scope_vector": int(c.overlap_o.sum()), "models": {}}
+    for name, p in preds.items():
+        rec = {}
+        for s in range(data.N_IN_SCOPE_SUBTYPES, len(SUBN)):
+            m = c.subo == s
+            if not m.any():
+                continue
+            r = M.group_bootstrap_rate(p[m] != 0, g[m], 1000, 0)
+            rec[SUBN[s]] = {"n": int(m.sum()), "n_groups": r[3], "flagged": {"point": r[0], "lo": r[1], "hi": r[2]},
+                            "predicted_class_counts": {CLS[j]: int((p[m] == j).sum()) for j in range(5)}}
+        out["models"][name] = rec
+    (RES / "out_of_scope_probe.json").write_text(json.dumps(out, indent=1))
+    return out
+
+
+def build_unseen_benign(c, cleaned_csv, raw_csv=None):
+    """Benign rows present in cicids2017_cleaned.csv but absent from mydata.csv, on the 39 shared deployed features."""
+    from . import audit
+    f = WORK / "unseen_benign_39.npz"
+    if f.exists():
+        z = np.load(f, allow_pickle=True)
+        return z["X"], z["groups"], list(z["cols"])
+    Xc, names, lab = audit.read_cleaned(cleaned_csv)
+    mask = np.load(WORK / "extra_mask.npy")
+    cols = [n for n in data.FEATURES if n in names]
+    ci = [names.index(n) for n in cols]
+    fi = [data.FEATURES.index(n) for n in cols]
+    Xe = Xc[mask][:, ci]
+    pos = np.flatnonzero(mask)
+    h_e = data.row_hash(Xe)
+    keep = ~np.isin(h_e, data.row_hash(c.X[:, fi]))                 # drop exact twins of our rows
+    first = ~__import__("pandas").Series(h_e).duplicated().to_numpy()
+    keep &= first
+    X, groups = Xe[keep], (pos[keep] // CHUNK).astype(np.int64)
+    np.savez(f, X=X, groups=groups, cols=np.array(cols), n_before=int(mask.sum()))
+    return X, groups, cols
+
+
+def unseen_benign_probe(c, sel, cleaned_csv, tags=None, log=print) -> dict:
+    """False-positive rate on benign traffic that is absent from the training file (a different capture period),
+    using models restricted to the 39 features both files share. Control: same model, benign rows of the test fold."""
+    Xp, gp, cols = build_unseen_benign(c, cleaned_csv)
+    fi = [data.FEATURES.index(n) for n in cols]
+    ftr = S.capped_subsample(c.y, c.sp["dev"], CAP_FINAL, 1)
+    te = c.sp["test"]; yt, gt = c.y[te], c.chunk[te]
+    tags = tags or [("best_xgb", "xgb"), ("best_overall:" + sel["best_overall"], sel["best_overall"])]
+    out = {"n_probe_rows": int(len(Xp)), "n_probe_groups": int(len(np.unique(gp))), "features_used": cols,
+           "n_features": len(cols), "models": {}}
+    seen = set()
+    for tag, fam in tags:
+        if fam in seen:
+            continue
+        seen.add(fam)
+        cfg = final_specs(sel, c)[fam][1]
+        probs, secs, _ = fit_predict(fam, cfg, c.X[ftr][:, fi], c.y[ftr],
+                                     {"test": c.X[te][:, fi], "probe": Xp}, seed=0)
+        pt, pp = probs["test"].argmax(1), probs["probe"].argmax(1)
+        cm_g, _ = M.cm_by_group(yt, pt, gt)
+        fpr_t = M.group_bootstrap_rate(pt[yt == 0] != 0, gt[yt == 0], 1000, 0)
+        fpr_p = M.group_bootstrap_rate(pp != 0, gp, 1000, 0)
+        out["models"][tag] = {
+            "family": fam, "fit_seconds": round(secs, 1),
+            "test_fold_macro_f1_39_features": M.metrics_from_cm(cm_g.sum(0))["macro_f1"],
+            "test_fold_macro_f1_39_ci95": M.group_bootstrap(cm_g, 1000, 0)["macro_f1"],
+            "fpr_control_test_fold_benign": {"point": fpr_t[0], "lo": fpr_t[1], "hi": fpr_t[2], "n": int((yt == 0).sum()), "groups": fpr_t[3]},
+            "fpr_unseen_benign": {"point": fpr_p[0], "lo": fpr_p[1], "hi": fpr_p[2], "n": int(len(pp)), "groups": fpr_p[3]},
+            "unseen_benign_pred_counts": {CLS[j]: int((pp == j).sum()) for j in range(5)}}
+        log(f"unseen-benign {tag}: FPR {fpr_p[0]:.5f} vs control {fpr_t[0]:.5f}")
+    (RES / "unseen_benign_probe.json").write_text(json.dumps(out, indent=1))
+    return out
+
+
+FEATURE_GROUPS = {
+    "inter-arrival times (IAT)": lambda n: "IAT" in n,
+    "active/idle times": lambda n: n.startswith("Active_") or n.startswith("Idle_"),
+    "packet-length statistics": lambda n: "Packet_Length" in n,
+    "TCP flag features": lambda n: "Flag" in n,
+    "headers / TCP window / segment": lambda n: n in ("Fwd_Header_Length", "Bwd_Header_Length", "Init_Win_bytes_forward",
+                                                      "Init_Win_bytes_backward", "min_seg_size_forward", "act_data_pkt_fwd"),
+    "duration, volume and rates": lambda n: n in ("Flow_Duration", "Total_Fwd_Packets", "Total_Length_of_Fwd_Packets",
+                                                   "Flow_Bytes/s", "Flow_Packets/s", "Bwd_Packets/s", "Down/Up_Ratio"),
+    "bulk features (constant here)": lambda n: "Bulk" in n,
+}
+
+
+def ablation(c, sel, log=print) -> dict:
+    """Retrain the tuned XGBoost without one feature group at a time (tuning-size training set)."""
+    cfg = sel["configs"]["xgb"]
+    fh = RES / "ablation.jsonl"
+    done = {(r["removed"], r["protocol"]) for r in jl_read(fh)}
+    protos = {n: (tr, te) for n, tr, te, _ in hard_protocol_defs(c) if n in ("standard_chunk_holdout", "block_subtype_last20")}
+    out = open(fh, "a")
+    for removed in [None] + list(FEATURE_GROUPS):
+        keep = [i for i, n in enumerate(data.FEATURES) if removed is None or not FEATURE_GROUPS[removed](n)]
+        for pname, (tr, te) in protos.items():
+            if (removed or "none", pname) in done:
+                continue
+            trc = S.capped_subsample(c.y, tr, CAP_HARD, 0)
+            m, secs = MD.fit("xgb", cfg, c.X[trc][:, keep], c.y[trc], 0)
+            p = m.predict(c.X[te][:, keep])
+            cm_g, _ = M.cm_by_group(c.y[te], p, c.chunk[te])
+            row = {"removed": removed or "none", "n_removed": 51 - len(keep), "protocol": pname,
+                   "metrics": M.metrics_from_cm(cm_g.sum(0)), "ci95": M.group_bootstrap(cm_g, 500, 0), "fit_seconds": round(secs, 1)}
+            out.write(json.dumps(row) + "\n"); out.flush()
+            log(f"ablation -{removed} {pname}: macro-F1 {row['metrics']['macro_f1']:.4f}")
+    return {"done": True}
+
+
+def shap_global(c, n=20_000) -> dict:
+    """Mean |TreeSHAP| per class (exact, XGBoost pred_contribs) on a random sample of test-fold flows."""
+    import xgboost as xgb
+    Xs, _, _ = scaled_features(c)
+    m = joblib.load(WORK / "model_xgb.pkl")
+    te = c.sp["test"]
+    idx = np.sort(np.random.default_rng(0).choice(te, min(n, len(te)), replace=False))
+    contrib = m.get_booster().predict(xgb.DMatrix(np.asarray(Xs[idx])), pred_contribs=True, validate_features=False)
+    y = c.y[idx]
+    out = {"n_rows": int(len(idx)), "method": "xgboost pred_contribs (exact TreeSHAP), mean |phi| over rows of the true class", "per_class": {}}
+    for k in range(5):
+        phi = np.abs(contrib[y == k, k, :-1]).mean(0)
+        order = np.argsort(-phi)[:10]
+        out["per_class"][CLS[k]] = {"rows": int((y == k).sum()), "top10": [{"feature": data.FEATURES[i], "mean_abs_shap": float(phi[i])} for i in order]}
+    allphi = np.mean([np.abs(contrib[y == k, k, :-1]).mean(0) for k in range(5)], axis=0)
+    out["zero_importance_features"] = [data.FEATURES[i] for i in np.flatnonzero(allphi == 0)]
+    (RES / "treeshap_global.json").write_text(json.dumps(out, indent=1))
+    return out

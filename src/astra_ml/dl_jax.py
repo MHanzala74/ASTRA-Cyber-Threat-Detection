@@ -184,20 +184,29 @@ def predict_proba(P, cfg, mu, sd, X, batch=65536):
 
 
 def cmd_tune(a):
+    """Resumable random search: one JSON line per finished trial is appended to ``<out>.jsonl``."""
+    import os
     z = np.load(a.data)
     Xtr, ytr, Xva, yva = z["Xtr"], z["ytr"], z["Xva"], z["yva"]
+    jl = a.out + ".jsonl"
+    done = {}
+    if os.path.exists(jl):
+        done = {r["trial"]: r for r in map(json.loads, filter(str.strip, open(jl)))}
     rng = np.random.default_rng(a.seed)
-    trials, t_all = [], time.time()
+    fh = open(jl, "a")
     for i in range(a.trials):
-        cfg = sample_config(rng)
+        cfg = sample_config(rng)  # always draw -> stable RNG stream on resume
+        if i in done:
+            continue
         P, mu, sd, secs = train(Xtr, ytr, cfg, seed=a.seed + i)
         pr = predict_proba(P, cfg, mu, sd, Xva)
         f1, per = macro_f1(yva, pr.argmax(1))
-        trials.append({"trial": i, "config": cfg, "val_macro_f1": f1, "val_f1_per_class": per, "fit_seconds": round(secs, 1)})
-        print(json.dumps(trials[-1]), flush=True)
-    best = max(trials, key=lambda r: r["val_macro_f1"])
-    json.dump({"trials": trials, "best": best, "total_seconds": round(time.time() - t_all, 1),
-               "n_train": int(len(ytr)), "n_val": int(len(yva))}, open(a.out, "w"), indent=1)
+        row = {"family": "dl", "trial": i, "config": cfg, "val_macro_f1": f1, "val_f1_per_class": per,
+               "fit_seconds": round(secs, 1), "n_train": int(len(ytr)), "n_val": int(len(yva))}
+        fh.write(json.dumps(row) + "\n"); fh.flush()
+        print(json.dumps(row), flush=True)
+    rows = [json.loads(l) for l in open(jl) if l.strip()]
+    json.dump({"trials": rows, "best": max(rows, key=lambda r: r["val_macro_f1"])}, open(a.out, "w"), indent=1)
 
 
 def cmd_fit(a):

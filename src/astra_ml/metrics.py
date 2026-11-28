@@ -76,3 +76,19 @@ def fuse_rf_xgb(rf_pred: np.ndarray, xgb_pred: np.ndarray) -> np.ndarray:
     rest = ~agree & ~rf_b & ~xgb_b
     out[rest] = rf_pred[rest]
     return out
+
+
+def group_bootstrap_rate(hits, groups, n_boot: int = 2000, seed: int = 0, alpha: float = 0.05):
+    """Rate = sum(hits)/n with a percentile CI from resampling whole groups. Returns (rate, lo, hi, n_groups)."""
+    ug, inv = np.unique(groups, return_inverse=True)
+    g = len(ug)
+    n = np.bincount(inv, minlength=g).astype(np.float64)
+    h = np.bincount(inv, weights=np.asarray(hits, dtype=np.float64), minlength=g)
+    rng = np.random.default_rng(seed)
+    draws = []
+    for _ in range(n_boot):
+        w = np.bincount(rng.integers(0, g, g), minlength=g)
+        d = w @ n
+        draws.append((w @ h) / d if d > 0 else np.nan)
+    return (float(h.sum() / n.sum()), float(np.nanpercentile(draws, 100 * alpha / 2)),
+            float(np.nanpercentile(draws, 100 * (1 - alpha / 2))), int(g))

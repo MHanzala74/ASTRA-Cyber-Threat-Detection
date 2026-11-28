@@ -112,7 +112,7 @@ def tune_family(family, X, y, tr, val, n_trials, cap_per_class, seed, jsonl_path
                 if r["family"] == family:
                     done[r["trial"]] = r
     sub = S.capped_subsample(y, tr, cap_per_class, seed)
-    rng = np.random.default_rng(seed + hash(family) % 1000 if False else seed)
+    rng = np.random.default_rng(seed)
     out = open(jsonl_path, "a")
     for i in range(n_trials):
         cfg = MD.sample_config(family, rng)          # always draw so the RNG stream is stable on resume
