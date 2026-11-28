@@ -1,0 +1,305 @@
+{
+  "cap_per_class": 50000,
+  "gate_fpr": 0.01,
+  "train_rows": 156308,
+  "seen_test_rows": 399355,
+  "unseen_rows": 13501,
+  "models": [
+    {
+      "model": "xgb",
+      "training": "baseline",
+      "fit_s": 8.9,
+      "seen_acc": 0.9930963678932279,
+      "seen_macro_f1": 0.8573363029095283,
+      "rob_clean": 0.8573363029095283,
+      "rob_noise_0.05": 0.5512114078803654,
+      "rob_noise_0.1": 0.4836318284153367,
+      "rob_mask_0.1": 0.8438096447773932,
+      "rob_mask_0.2": 0.7999857642088106,
+      "rob_jitter_0.05": 0.778019317451075
+    },
+    {
+      "model": "xgb",
+      "training": "augmented",
+      "fit_s": 20.5,
+      "seen_acc": 0.9928234277772909,
+      "seen_macro_f1": 0.8495355526699795,
+      "rob_clean": 0.8495355526699795,
+      "rob_noise_0.05": 0.8482452727043114,
+      "rob_noise_0.1": 0.8491289540973664,
+      "rob_mask_0.1": 0.850663183880369,
+      "rob_mask_0.2": 0.8519888407386238,
+      "rob_jitter_0.05": 0.8324731602398533
+    },
+    {
+      "model": "rf",
+      "training": "baseline",
+      "fit_s": 29.1,
+      "seen_acc": 0.9914687433486497,
+      "seen_macro_f1": 0.8589025759055227,
+      "rob_clean": 0.8589025759055227,
+      "rob_noise_0.05": 0.5543382650454592,
+      "rob_noise_0.1": 0.5062117801151287,
+      "rob_mask_0.1": 0.8491572957801932,
+      "rob_mask_0.2": 0.7863986651856343,
+      "rob_jitter_0.05": 0.8602773576517034
+    },
+    {
+      "model": "rf",
+      "training": "augmented",
+      "fit_s": 152.8,
+      "seen_acc": 0.9925955603410499,
+      "seen_macro_f1": 0.8636411386113865,
+      "rob_clean": 0.8636411386113865,
+      "rob_noise_0.05": 0.9335942150167545,
+      "rob_noise_0.1": 0.9261000560328683,
+      "rob_mask_0.1": 0.8688557883926993,
+      "rob_mask_0.2": 0.878486695980963,
+      "rob_jitter_0.05": 0.8631975308987414
+    },
+    {
+      "model": "cnn1d",
+      "training": "baseline",
+      "fit_s": 103.4,
+      "seen_acc": 0.9750973444679546,
+      "seen_macro_f1": 0.811271268053513,
+      "rob_clean": 0.811271268053513,
+      "rob_noise_0.05": 0.8048722557312529,
+      "rob_noise_0.1": 0.79348272951367,
+      "rob_mask_0.1": 0.7480170804870756,
+      "rob_mask_0.2": 0.6623472311183445,
+      "rob_jitter_0.05": 0.8112884236412302
+    },
+    {
+      "model": "cnn1d",
+      "training": "augmented",
+      "fit_s": 107.0,
+      "seen_acc": 0.961387737727085,
+      "seen_macro_f1": 0.7188702833050884,
+      "rob_clean": 0.7188702833050884,
+      "rob_noise_0.05": 0.7067543389596983,
+      "rob_noise_0.1": 0.693783239919713,
+      "rob_mask_0.1": 0.6583034257817159,
+      "rob_mask_0.2": 0.6127186985057171,
+      "rob_jitter_0.05": 0.7140008355277578
+    }
+  ],
+  "combined_detector": [
+    {
+      "model": "xgb",
+      "training": "baseline",
+      "gate": "none (supervised only)",
+      "benign false alarms (%)": 0.1547023247079584,
+      "seen-attack recall (%)": 98.57840681362725,
+      "dos goldeneye detected (%)": 55.55339428126823,
+      "ssh-patator detected (%)": 0.9319664492078285
+    },
+    {
+      "model": "xgb",
+      "training": "baseline",
+      "gate": "isolation_forest",
+      "benign false alarms (%)": 1.1657818727029388,
+      "seen-attack recall (%)": 98.64886022044088,
+      "dos goldeneye detected (%)": 55.55339428126823,
+      "ssh-patator detected (%)": 0.9319664492078285
+    },
+    {
+      "model": "xgb",
+      "training": "baseline",
+      "gate": "autoencoder",
+      "benign false alarms (%)": 1.087387438409696,
+      "seen-attack recall (%)": 98.72087925851703,
+      "dos goldeneye detected (%)": 59.2005446411204,
+      "ssh-patator detected (%)": 0.9319664492078285
+    },
+    {
+      "model": "xgb",
+      "training": "baseline",
+      "gate": "confidence",
+      "benign false alarms (%)": 2.0498803218046815,
+      "seen-attack recall (%)": 99.70096442885772,
+      "dos goldeneye detected (%)": 81.0542695973546,
+      "ssh-patator detected (%)": 1.6154085119602362
+    },
+    {
+      "model": "xgb",
+      "training": "augmented",
+      "gate": "none (supervised only)",
+      "benign false alarms (%)": 0.22236596191163188,
+      "seen-attack recall (%)": 99.06375250501002,
+      "dos goldeneye detected (%)": 54.182065745963826,
+      "ssh-patator detected (%)": 1.0872941907424665
+    },
+    {
+      "model": "xgb",
+      "training": "augmented",
+      "gate": "isolation_forest",
+      "benign false alarms (%)": 1.2408974523299243,
+      "seen-attack recall (%)": 99.09506513026052,
+      "dos goldeneye detected (%)": 54.191791480256754,
+      "ssh-patator detected (%)": 1.0872941907424665
+    },
+    {
+      "model": "xgb",
+      "training": "augmented",
+      "gate": "autoencoder",
+      "benign false alarms (%)": 1.172637659732386,
+      "seen-attack recall (%)": 99.15299348697395,
+      "dos goldeneye detected (%)": 57.98482785450302,
+      "ssh-patator detected (%)": 1.0872941907424665
+    },
+    {
+      "model": "xgb",
+      "training": "augmented",
+      "gate": "confidence",
+      "benign false alarms (%)": 1.2331474322096798,
+      "seen-attack recall (%)": 99.52404809619239,
+      "dos goldeneye detected (%)": 89.53510990079751,
+      "ssh-patator detected (%)": 2.1435228331780056
+    },
+    {
+      "model": "rf",
+      "training": "baseline",
+      "gate": "none (supervised only)",
+      "benign false alarms (%)": 0.24203908990917572,
+      "seen-attack recall (%)": 97.71730961923848,
+      "dos goldeneye detected (%)": 40.7508266874149,
+      "ssh-patator detected (%)": 0.8077042559801181
+    },
+    {
+      "model": "rf",
+      "training": "baseline",
+      "gate": "isolation_forest",
+      "benign false alarms (%)": 1.253714793298021,
+      "seen-attack recall (%)": 97.74862224448898,
+      "dos goldeneye detected (%)": 40.76055242170784,
+      "ssh-patator detected (%)": 0.8077042559801181
+    },
+    {
+      "model": "rf",
+      "training": "baseline",
+      "gate": "autoencoder",
+      "benign false alarms (%)": 1.1803876798526303,
+      "seen-attack recall (%)": 97.84569138276554,
+      "dos goldeneye detected (%)": 44.67029760746936,
+      "ssh-patator detected (%)": 0.8077042559801181
+    },
+    {
+      "model": "rf",
+      "training": "baseline",
+      "gate": "confidence",
+      "benign false alarms (%)": 3.691990354205727,
+      "seen-attack recall (%)": 99.96868737474949,
+      "dos goldeneye detected (%)": 86.43260066134994,
+      "ssh-patator detected (%)": 4.69089779434607
+    },
+    {
+      "model": "rf",
+      "training": "augmented",
+      "gate": "none (supervised only)",
+      "benign false alarms (%)": 0.19583704688464096,
+      "seen-attack recall (%)": 98.07270791583166,
+      "dos goldeneye detected (%)": 36.218634506905275,
+      "ssh-patator detected (%)": 1.0251630941286114
+    },
+    {
+      "model": "rf",
+      "training": "augmented",
+      "gate": "isolation_forest",
+      "benign false alarms (%)": 1.2075127502734861,
+      "seen-attack recall (%)": 98.09619238476954,
+      "dos goldeneye detected (%)": 36.22836024119821,
+      "ssh-patator detected (%)": 1.0251630941286114
+    },
+    {
+      "model": "rf",
+      "training": "augmented",
+      "gate": "autoencoder",
+      "benign false alarms (%)": 1.1395510353728802,
+      "seen-attack recall (%)": 98.19169589178357,
+      "dos goldeneye detected (%)": 40.13810542695973,
+      "ssh-patator detected (%)": 1.0251630941286114
+    },
+    {
+      "model": "rf",
+      "training": "augmented",
+      "gate": "confidence",
+      "benign false alarms (%)": 4.07651058324863,
+      "seen-attack recall (%)": 99.97025300601202,
+      "dos goldeneye detected (%)": 85.58646177786423,
+      "ssh-patator detected (%)": 3.013358185771979
+    },
+    {
+      "model": "cnn1d",
+      "training": "baseline",
+      "gate": "none (supervised only)",
+      "benign false alarms (%)": 0.35411630395578914,
+      "seen-attack recall (%)": 89.69814629258516,
+      "dos goldeneye detected (%)": 60.66913051935421,
+      "ssh-patator detected (%)": 1.2426219322771046
+    },
+    {
+      "model": "cnn1d",
+      "training": "baseline",
+      "gate": "isolation_forest",
+      "benign false alarms (%)": 1.3324073052881964,
+      "seen-attack recall (%)": 89.72006513026052,
+      "dos goldeneye detected (%)": 60.678856253647155,
+      "ssh-patator detected (%)": 1.2426219322771046
+    },
+    {
+      "model": "cnn1d",
+      "training": "baseline",
+      "gate": "autoencoder",
+      "benign false alarms (%)": 1.2587821141458733,
+      "seen-attack recall (%)": 89.82026553106212,
+      "dos goldeneye detected (%)": 64.21902353627699,
+      "ssh-patator detected (%)": 1.2426219322771046
+    },
+    {
+      "model": "cnn1d",
+      "training": "baseline",
+      "gate": "confidence",
+      "benign false alarms (%)": 1.239407063845262,
+      "seen-attack recall (%)": 94.85690130260521,
+      "dos goldeneye detected (%)": 66.16417039486481,
+      "ssh-patator detected (%)": 2.7958993476234855
+    },
+    {
+      "model": "cnn1d",
+      "training": "augmented",
+      "gate": "none (supervised only)",
+      "benign false alarms (%)": 2.4704679521764144,
+      "seen-attack recall (%)": 98.29972444889779,
+      "dos goldeneye detected (%)": 84.20540750826687,
+      "ssh-patator detected (%)": 1.5222118670394533
+    },
+    {
+      "model": "cnn1d",
+      "training": "augmented",
+      "gate": "isolation_forest",
+      "benign false alarms (%)": 3.0007481750193006,
+      "seen-attack recall (%)": 98.29972444889779,
+      "dos goldeneye detected (%)": 84.21513324255982,
+      "ssh-patator detected (%)": 1.5222118670394533
+    },
+    {
+      "model": "cnn1d",
+      "training": "augmented",
+      "gate": "autoencoder",
+      "benign false alarms (%)": 3.3128355237076095,
+      "seen-attack recall (%)": 98.34043086172345,
+      "dos goldeneye detected (%)": 85.8782338066524,
+      "ssh-patator detected (%)": 1.5222118670394533
+    },
+    {
+      "model": "cnn1d",
+      "training": "augmented",
+      "gate": "confidence",
+      "benign false alarms (%)": 2.7956707195297525,
+      "seen-attack recall (%)": 98.82890781563127,
+      "dos goldeneye detected (%)": 85.80042793230889,
+      "ssh-patator detected (%)": 1.5532774153463809
+    }
+  ]
+}

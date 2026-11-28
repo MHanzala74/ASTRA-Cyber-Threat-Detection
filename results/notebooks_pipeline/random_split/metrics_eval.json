@@ -1,0 +1,264 @@
+{
+  "data": {
+    "dataset": "CIC-IDS-2017",
+    "files": [
+      "mydata_cleaned.csv"
+    ],
+    "features": [
+      "Flow_Duration",
+      "Total_Fwd_Packets",
+      "Total_Length_of_Fwd_Packets",
+      "Fwd_Packet_Length_Max",
+      "Fwd_Packet_Length_Min",
+      "Fwd_Packet_Length_Mean",
+      "Bwd_Packet_Length_Max",
+      "Bwd_Packet_Length_Min",
+      "Flow_Bytes/s",
+      "Flow_Packets/s",
+      "Flow_IAT_Mean",
+      "Flow_IAT_Std",
+      "Flow_IAT_Max",
+      "Flow_IAT_Min",
+      "Fwd_IAT_Mean",
+      "Fwd_IAT_Std",
+      "Fwd_IAT_Min",
+      "Bwd_IAT_Total",
+      "Bwd_IAT_Mean",
+      "Bwd_IAT_Std",
+      "Bwd_IAT_Max",
+      "Bwd_IAT_Min",
+      "Fwd_PSH_Flags",
+      "Fwd_Header_Length",
+      "Bwd_Header_Length",
+      "Bwd_Packets/s",
+      "Min_Packet_Length",
+      "Max_Packet_Length",
+      "Packet_Length_Mean",
+      "Packet_Length_Variance",
+      "FIN_Flag_Count",
+      "RST_Flag_Count",
+      "PSH_Flag_Count",
+      "ACK_Flag_Count",
+      "URG_Flag_Count",
+      "Down/Up_Ratio",
+      "Fwd_Avg_Bytes/Bulk",
+      "Fwd_Avg_Packets/Bulk",
+      "Fwd_Avg_Bulk_Rate",
+      "Bwd_Avg_Bytes/Bulk",
+      "Bwd_Avg_Packets/Bulk",
+      "Bwd_Avg_Bulk_Rate",
+      "Init_Win_bytes_forward",
+      "Init_Win_bytes_backward",
+      "act_data_pkt_fwd",
+      "min_seg_size_forward",
+      "Active_Mean",
+      "Active_Std",
+      "Active_Max",
+      "Active_Min",
+      "Idle_Std"
+    ],
+    "classes": [
+      "benign",
+      "bruteforce",
+      "ddos",
+      "dos",
+      "portscan"
+    ],
+    "rows_read": 2537984,
+    "dropped_out_of_scope_labels": {},
+    "rows_dropped_nan_inf": 2650,
+    "rows_dropped_duplicates": 525070,
+    "class_counts_after_cleaning": {
+      "benign": 1677414,
+      "bruteforce": 9150,
+      "ddos": 128014,
+      "dos": 193730,
+      "portscan": 1956
+    },
+    "train_rows": 1608211,
+    "test_rows": 402053,
+    "split": {
+      "test_size": 0.2,
+      "stratified": true,
+      "seed": 42,
+      "max_train_per_class": 0,
+      "smoke": false
+    },
+    "scaler": "RobustScaler (fit on train only)",
+    "resampling": "none"
+  },
+  "results": [
+    {
+      "model": "Random Forest",
+      "accuracy": 0.9993682424953924,
+      "macro_precision": 0.9976289919397463,
+      "macro_recall": 0.9936674130344061,
+      "macro_f1": 0.9956354538396084,
+      "weighted_precision": 0.9993682075364507,
+      "weighted_recall": 0.9993682424953924,
+      "weighted_f1": 0.9993681387579538,
+      "per_class": {
+        "benign": {
+          "precision": 0.9996095380029806,
+          "recall": 0.999660191425497,
+          "f1": 0.9996348640725622,
+          "support": 335483
+        },
+        "bruteforce": {
+          "precision": 0.9994511525795828,
+          "recall": 0.9950819672131147,
+          "f1": 0.9972617743702081,
+          "support": 1830
+        },
+        "ddos": {
+          "precision": 0.999843682832467,
+          "recall": 0.9992969573878061,
+          "f1": 0.999570245350836,
+          "support": 25603
+        },
+        "dos": {
+          "precision": 0.9970327940759088,
+          "recall": 0.9973158519589119,
+          "f1": 0.9971743029302091,
+          "support": 38746
+        },
+        "portscan": {
+          "precision": 0.9922077922077922,
+          "recall": 0.9769820971867008,
+          "f1": 0.9845360824742269,
+          "support": 391
+        }
+      }
+    },
+    {
+      "model": "XGBoost",
+      "accuracy": 0.9994652446319267,
+      "macro_precision": 0.9976113260798147,
+      "macro_recall": 0.9930065579021639,
+      "macro_f1": 0.9952816187234672,
+      "weighted_precision": 0.9994661788877323,
+      "weighted_recall": 0.9994652446319267,
+      "weighted_f1": 0.9994653316727533,
+      "per_class": {
+        "benign": {
+          "precision": 0.9998211080566968,
+          "recall": 0.999567787339448,
+          "f1": 0.9996944316503225,
+          "support": 335483
+        },
+        "bruteforce": {
+          "precision": 1.0,
+          "recall": 0.9978142076502732,
+          "f1": 0.9989059080962801,
+          "support": 1830
+        },
+        "ddos": {
+          "precision": 1.0,
+          "recall": 0.9992188415420068,
+          "f1": 0.9996092681592623,
+          "support": 25603
+        },
+        "dos": {
+          "precision": 0.9960889254837382,
+          "recall": 0.9991224900634904,
+          "f1": 0.9976034016235021,
+          "support": 38746
+        },
+        "portscan": {
+          "precision": 0.9921465968586387,
+          "recall": 0.969309462915601,
+          "f1": 0.9805950840879689,
+          "support": 391
+        }
+      }
+    },
+    {
+      "model": "Ensemble (fusion)",
+      "accuracy": 0.9994229616493348,
+      "macro_precision": 0.9968357197996575,
+      "macro_recall": 0.9947078078372019,
+      "macro_f1": 0.9957627463876328,
+      "weighted_precision": 0.999424565873995,
+      "weighted_recall": 0.9994229616493348,
+      "weighted_f1": 0.9994233020108576,
+      "per_class": {
+        "benign": {
+          "precision": 0.9998717746095835,
+          "recall": 0.9994664409224908,
+          "f1": 0.9996690666785922,
+          "support": 335483
+        },
+        "bruteforce": {
+          "precision": 0.99945295404814,
+          "recall": 0.9983606557377049,
+          "f1": 0.9989065062875888,
+          "support": 1830
+        },
+        "ddos": {
+          "precision": 0.9998436950490407,
+          "recall": 0.9993750732336054,
+          "f1": 0.9996093292182677,
+          "support": 25603
+        },
+        "dos": {
+          "precision": 0.9953728695920413,
+          "recall": 0.9993547721055077,
+          "f1": 0.9973598464847322,
+          "support": 38746
+        },
+        "portscan": {
+          "precision": 0.9896373056994818,
+          "recall": 0.9769820971867008,
+          "f1": 0.9832689832689833,
+          "support": 391
+        }
+      }
+    }
+  ],
+  "confusion_matrix_ensemble": {
+    "labels": [
+      "benign",
+      "bruteforce",
+      "ddos",
+      "dos",
+      "portscan"
+    ],
+    "matrix": [
+      [
+        335304,
+        1,
+        4,
+        173,
+        1
+      ],
+      [
+        3,
+        1827,
+        0,
+        0,
+        0
+      ],
+      [
+        15,
+        0,
+        25587,
+        1,
+        0
+      ],
+      [
+        22,
+        0,
+        0,
+        38721,
+        3
+      ],
+      [
+        3,
+        0,
+        0,
+        6,
+        382
+      ]
+    ]
+  }
+}

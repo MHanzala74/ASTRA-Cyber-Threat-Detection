@@ -1,0 +1,288 @@
+{
+  "n_rows_used": 50000,
+  "robustness": {
+    "raw_jitter_eps": [
+      {
+        "level": 0.0,
+        "random_forest": {
+          "accuracy": 0.99942,
+          "macro_f1": 0.9988633317955152
+        },
+        "xgboost": {
+          "accuracy": 0.99934,
+          "macro_f1": 0.9991900034624971
+        },
+        "ensemble": {
+          "accuracy": 0.9993,
+          "macro_f1": 0.9991437646823764
+        }
+      },
+      {
+        "level": 0.05,
+        "random_forest": {
+          "accuracy": 0.98164,
+          "macro_f1": 0.9627611078534907
+        },
+        "xgboost": {
+          "accuracy": 0.9484,
+          "macro_f1": 0.7476362756792378
+        },
+        "ensemble": {
+          "accuracy": 0.9868,
+          "macro_f1": 0.9715370898317678
+        }
+      },
+      {
+        "level": 0.1,
+        "random_forest": {
+          "accuracy": 0.97552,
+          "macro_f1": 0.9449316571446882
+        },
+        "xgboost": {
+          "accuracy": 0.91482,
+          "macro_f1": 0.635018555124422
+        },
+        "ensemble": {
+          "accuracy": 0.97892,
+          "macro_f1": 0.9503904420219935
+        }
+      },
+      {
+        "level": 0.2,
+        "random_forest": {
+          "accuracy": 0.95726,
+          "macro_f1": 0.8916916180502781
+        },
+        "xgboost": {
+          "accuracy": 0.89174,
+          "macro_f1": 0.5345611189320129
+        },
+        "ensemble": {
+          "accuracy": 0.9621,
+          "macro_f1": 0.9068939624582131
+        }
+      },
+      {
+        "level": 0.5,
+        "random_forest": {
+          "accuracy": 0.87456,
+          "macro_f1": 0.5710510084308835
+        },
+        "xgboost": {
+          "accuracy": 0.85586,
+          "macro_f1": 0.32967562156612706
+        },
+        "ensemble": {
+          "accuracy": 0.8805,
+          "macro_f1": 0.586560397185582
+        }
+      }
+    ],
+    "gaussian_noise_sigma": [
+      {
+        "level": 0.0,
+        "random_forest": {
+          "accuracy": 0.99942,
+          "macro_f1": 0.9988633317955152
+        },
+        "xgboost": {
+          "accuracy": 0.99934,
+          "macro_f1": 0.9991900034624971
+        },
+        "ensemble": {
+          "accuracy": 0.9993,
+          "macro_f1": 0.9991437646823764
+        }
+      },
+      {
+        "level": 0.05,
+        "random_forest": {
+          "accuracy": 0.89608,
+          "macro_f1": 0.5173306983858217
+        },
+        "xgboost": {
+          "accuracy": 0.88782,
+          "macro_f1": 0.4876125797052275
+        },
+        "ensemble": {
+          "accuracy": 0.9115,
+          "macro_f1": 0.6124794907669029
+        }
+      },
+      {
+        "level": 0.1,
+        "random_forest": {
+          "accuracy": 0.8655,
+          "macro_f1": 0.36557563368601265
+        },
+        "xgboost": {
+          "accuracy": 0.8599,
+          "macro_f1": 0.3512262692766866
+        },
+        "ensemble": {
+          "accuracy": 0.87522,
+          "macro_f1": 0.44908926870773413
+        }
+      },
+      {
+        "level": 0.25,
+        "random_forest": {
+          "accuracy": 0.84298,
+          "macro_f1": 0.22382994943406082
+        },
+        "xgboost": {
+          "accuracy": 0.8431,
+          "macro_f1": 0.2450172027987406
+        },
+        "ensemble": {
+          "accuracy": 0.84722,
+          "macro_f1": 0.2681405248729211
+        }
+      },
+      {
+        "level": 0.5,
+        "random_forest": {
+          "accuracy": 0.83674,
+          "macro_f1": 0.18946199968146882
+        },
+        "xgboost": {
+          "accuracy": 0.8383,
+          "macro_f1": 0.2242274855212903
+        },
+        "ensemble": {
+          "accuracy": 0.83896,
+          "macro_f1": 0.22771891958761464
+        }
+      }
+    ],
+    "feature_mask_prob": [
+      {
+        "level": 0.0,
+        "random_forest": {
+          "accuracy": 0.99942,
+          "macro_f1": 0.9988633317955152
+        },
+        "xgboost": {
+          "accuracy": 0.99934,
+          "macro_f1": 0.9991900034624971
+        },
+        "ensemble": {
+          "accuracy": 0.9993,
+          "macro_f1": 0.9991437646823764
+        }
+      },
+      {
+        "level": 0.05,
+        "random_forest": {
+          "accuracy": 0.98944,
+          "macro_f1": 0.972851184156557
+        },
+        "xgboost": {
+          "accuracy": 0.99078,
+          "macro_f1": 0.9528883678000906
+        },
+        "ensemble": {
+          "accuracy": 0.99204,
+          "macro_f1": 0.9790670704904013
+        }
+      },
+      {
+        "level": 0.1,
+        "random_forest": {
+          "accuracy": 0.97322,
+          "macro_f1": 0.8998208125596104
+        },
+        "xgboost": {
+          "accuracy": 0.97994,
+          "macro_f1": 0.9012741247495262
+        },
+        "ensemble": {
+          "accuracy": 0.98296,
+          "macro_f1": 0.9276872592637897
+        }
+      },
+      {
+        "level": 0.2,
+        "random_forest": {
+          "accuracy": 0.92552,
+          "macro_f1": 0.7170104995207283
+        },
+        "xgboost": {
+          "accuracy": 0.95598,
+          "macro_f1": 0.7953335125088767
+        },
+        "ensemble": {
+          "accuracy": 0.95932,
+          "macro_f1": 0.8189627769659295
+        }
+      },
+      {
+        "level": 0.3,
+        "random_forest": {
+          "accuracy": 0.88118,
+          "macro_f1": 0.44760734320410744
+        },
+        "xgboost": {
+          "accuracy": 0.92928,
+          "macro_f1": 0.6581669370455967
+        },
+        "ensemble": {
+          "accuracy": 0.93204,
+          "macro_f1": 0.6799413730815504
+        }
+      }
+    ]
+  },
+  "shap_stability": [
+    {
+      "perturbation": "gaussian_noise_sigma",
+      "level": 0.05,
+      "mean_top5_jaccard": 0.579289341720281,
+      "prediction_unchanged": 0.41235560020090406
+    },
+    {
+      "perturbation": "gaussian_noise_sigma",
+      "level": 0.1,
+      "mean_top5_jaccard": 0.5557827684899508,
+      "prediction_unchanged": 0.32847815168257155
+    },
+    {
+      "perturbation": "gaussian_noise_sigma",
+      "level": 0.25,
+      "mean_top5_jaccard": 0.5168017985697544,
+      "prediction_unchanged": 0.25615268709191363
+    },
+    {
+      "perturbation": "gaussian_noise_sigma",
+      "level": 0.5,
+      "mean_top5_jaccard": 0.4853706759784108,
+      "prediction_unchanged": 0.23204419889502761
+    },
+    {
+      "perturbation": "feature_mask_prob",
+      "level": 0.05,
+      "mean_top5_jaccard": 0.9069622826528903,
+      "prediction_unchanged": 0.9658463083877449
+    },
+    {
+      "perturbation": "feature_mask_prob",
+      "level": 0.1,
+      "mean_top5_jaccard": 0.8316471741886107,
+      "prediction_unchanged": 0.8879959819186338
+    },
+    {
+      "perturbation": "feature_mask_prob",
+      "level": 0.2,
+      "mean_top5_jaccard": 0.7232327218515063,
+      "prediction_unchanged": 0.7317930688096433
+    },
+    {
+      "perturbation": "feature_mask_prob",
+      "level": 0.3,
+      "mean_top5_jaccard": 0.6568167866510408,
+      "prediction_unchanged": 0.5695630336514315
+    }
+  ],
+  "topk": 5,
+  "smoke": false
+}

@@ -1,0 +1,112 @@
+{
+ "benign": {
+  "features": [
+   "Bwd_Packet_Length_Min",
+   "Init_Win_bytes_backward",
+   "Init_Win_bytes_forward",
+   "Bwd_Packets/s",
+   "Fwd_Packet_Length_Max",
+   "Fwd_Header_Length",
+   "Bwd_Packet_Length_Max",
+   "Packet_Length_Variance"
+  ],
+  "mean_abs_shap": [
+   0.4769342,
+   0.4269757,
+   0.23048495,
+   0.21986832,
+   0.21293277,
+   0.11457139,
+   0.10278223,
+   0.0924808
+  ]
+ },
+ "bruteforce": {
+  "features": [
+   "Init_Win_bytes_forward",
+   "Packet_Length_Variance",
+   "Bwd_Header_Length",
+   "act_data_pkt_fwd",
+   "Packet_Length_Mean",
+   "min_seg_size_forward",
+   "Max_Packet_Length",
+   "Fwd_PSH_Flags"
+  ],
+  "mean_abs_shap": [
+   0.63136417,
+   0.91483355,
+   1.9954299,
+   1.1835432,
+   0.90573,
+   0.81601804,
+   0.5495823,
+   0.50444645
+  ]
+ },
+ "ddos": {
+  "features": [
+   "Init_Win_bytes_backward",
+   "Init_Win_bytes_forward",
+   "Fwd_Packet_Length_Max",
+   "Bwd_Packet_Length_Max",
+   "act_data_pkt_fwd",
+   "Packet_Length_Mean",
+   "Total_Length_of_Fwd_Packets",
+   "Fwd_Packet_Length_Mean"
+  ],
+  "mean_abs_shap": [
+   0.3467482,
+   0.25682163,
+   3.5220666,
+   0.29074526,
+   0.36290187,
+   0.631747,
+   1.1444508,
+   0.9037096
+  ]
+ },
+ "dos": {
+  "features": [
+   "Init_Win_bytes_backward",
+   "Init_Win_bytes_forward",
+   "Bwd_Packets/s",
+   "Bwd_Packet_Length_Max",
+   "Packet_Length_Variance",
+   "Flow_IAT_Max",
+   "Min_Packet_Length",
+   "Fwd_IAT_Std"
+  ],
+  "mean_abs_shap": [
+   1.3683413,
+   0.32956067,
+   0.29634535,
+   0.7766085,
+   0.41765577,
+   1.2462574,
+   0.38050258,
+   0.3708117
+  ]
+ },
+ "portscan": {
+  "features": [
+   "Bwd_Packet_Length_Min",
+   "Init_Win_bytes_backward",
+   "Init_Win_bytes_forward",
+   "Bwd_Packets/s",
+   "Fwd_Packet_Length_Mean",
+   "Min_Packet_Length",
+   "PSH_Flag_Count",
+   "ACK_Flag_Count"
+  ],
+  "mean_abs_shap": [
+   0.40047434,
+   0.5310486,
+   0.5417782,
+   0.6475562,
+   3.1926281,
+   0.81825083,
+   0.6211025,
+   0.5949146
+  ]
+ }
+}
