@@ -1,0 +1,14 @@
+# Environment for notebooks/honest_eval (same pins as requirements.txt where they overlap)
+numpy==2.1.3
+pandas==2.2.3
+scikit-learn==1.5.2
+xgboost==2.1.1
+joblib==1.4.2
+lightgbm==4.7.0
+matplotlib==3.11.2
+jupyter-core
+nbformat
+nbclient
+nbconvert
+ipykernel
+pytest
