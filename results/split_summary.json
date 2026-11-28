@@ -1,0 +1,169 @@
+{
+ "chunk_size": 500,
+ "seed": 42,
+ "n_chunks_total": 4021,
+ "tr": {
+  "rows": 1205500,
+  "chunks": 2411,
+  "per_class": [
+   {
+    "class": "benign",
+    "rows": 1000723,
+    "chunks": 2258,
+    "median_rows_per_chunk": 500.0,
+    "max_rows_per_chunk": 500
+   },
+   {
+    "class": "bruteforce",
+    "rows": 5669,
+    "chunks": 262,
+    "median_rows_per_chunk": 7.0,
+    "max_rows_per_chunk": 134
+   },
+   {
+    "class": "ddos",
+    "rows": 82749,
+    "chunks": 178,
+    "median_rows_per_chunk": 500.0,
+    "max_rows_per_chunk": 500
+   },
+   {
+    "class": "dos",
+    "rows": 114986,
+    "chunks": 427,
+    "median_rows_per_chunk": 376.0,
+    "max_rows_per_chunk": 500
+   },
+   {
+    "class": "portscan",
+    "rows": 1373,
+    "chunks": 27,
+    "median_rows_per_chunk": 25.0,
+    "max_rows_per_chunk": 251
+   }
+  ]
+ },
+ "val": {
+  "rows": 401506,
+  "chunks": 804,
+  "per_class": [
+   {
+    "class": "benign",
+    "rows": 336190,
+    "chunks": 759,
+    "median_rows_per_chunk": 500.0,
+    "max_rows_per_chunk": 500
+   },
+   {
+    "class": "bruteforce",
+    "rows": 1865,
+    "chunks": 95,
+    "median_rows_per_chunk": 8.0,
+    "max_rows_per_chunk": 93
+   },
+   {
+    "class": "ddos",
+    "rows": 22927,
+    "chunks": 49,
+    "median_rows_per_chunk": 500.0,
+    "max_rows_per_chunk": 500
+   },
+   {
+    "class": "dos",
+    "rows": 40232,
+    "chunks": 153,
+    "median_rows_per_chunk": 388.0,
+    "max_rows_per_chunk": 500
+   },
+   {
+    "class": "portscan",
+    "rows": 292,
+    "chunks": 11,
+    "median_rows_per_chunk": 16.0,
+    "max_rows_per_chunk": 154
+   }
+  ]
+ },
+ "dev": {
+  "rows": 1607006,
+  "chunks": 3215,
+  "per_class": [
+   {
+    "class": "benign",
+    "rows": 1336913,
+    "chunks": 3017,
+    "median_rows_per_chunk": 500.0,
+    "max_rows_per_chunk": 500
+   },
+   {
+    "class": "bruteforce",
+    "rows": 7534,
+    "chunks": 357,
+    "median_rows_per_chunk": 7.0,
+    "max_rows_per_chunk": 134
+   },
+   {
+    "class": "ddos",
+    "rows": 105676,
+    "chunks": 227,
+    "median_rows_per_chunk": 500.0,
+    "max_rows_per_chunk": 500
+   },
+   {
+    "class": "dos",
+    "rows": 155218,
+    "chunks": 580,
+    "median_rows_per_chunk": 379.0,
+    "max_rows_per_chunk": 500
+   },
+   {
+    "class": "portscan",
+    "rows": 1665,
+    "chunks": 38,
+    "median_rows_per_chunk": 22.5,
+    "max_rows_per_chunk": 251
+   }
+  ]
+ },
+ "test": {
+  "rows": 403000,
+  "chunks": 806,
+  "per_class": [
+   {
+    "class": "benign",
+    "rows": 340372,
+    "chunks": 766,
+    "median_rows_per_chunk": 500.0,
+    "max_rows_per_chunk": 500
+   },
+   {
+    "class": "bruteforce",
+    "rows": 1616,
+    "chunks": 83,
+    "median_rows_per_chunk": 8.0,
+    "max_rows_per_chunk": 109
+   },
+   {
+    "class": "ddos",
+    "rows": 22336,
+    "chunks": 49,
+    "median_rows_per_chunk": 500.0,
+    "max_rows_per_chunk": 500
+   },
+   {
+    "class": "dos",
+    "rows": 38386,
+    "chunks": 141,
+    "median_rows_per_chunk": 377.0,
+    "max_rows_per_chunk": 499
+   },
+   {
+    "class": "portscan",
+    "rows": 290,
+    "chunks": 6,
+    "median_rows_per_chunk": 40.5,
+    "max_rows_per_chunk": 146
+   }
+  ]
+ }
+}
