@@ -1,6 +1,6 @@
 {
- "stage": "hardsel_rows_17_plus",
- "written_utc": "2026-11-29T06:40:25Z",
+ "stage": "watcher",
+ "written_utc": "2026-11-29T06:40:36Z",
  "done": [
   "data cleaning + audit of the 7 files",
   "chunk-size sweep and leakage scenarios",
