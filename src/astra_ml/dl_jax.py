@@ -121,7 +121,7 @@ def make_forward(jax, jnp, cfg):
     return forward
 
 
-def train(Xtr, ytr, cfg, seed=0, log=None):
+def train(Xtr, ytr, cfg, seed=0, log=None, max_seconds=None, partial_ok=False):
     """Train one network. Returns (params as numpy dict, mu, sd, fit_seconds)."""
     jax, jnp = _setup_jax()
     mu, sd = fit_preproc(Xtr)
@@ -169,6 +169,10 @@ def train(Xtr, ytr, cfg, seed=0, log=None):
             P, m, v, loss = step(P, m, v, t, Z[idx], y[idx], w[idx], k)
             t += 1.0
             tot += float(loss) if b % 50 == 0 else 0.0
+            if max_seconds and b % 50 == 0 and time.time() - t0 > max_seconds:
+                if partial_ok:   # diagnostic only: return the partially trained network
+                    return {k: np.asarray(x) for k, x in P.items()}, mu, sd, time.time() - t0, {"steps_done": int(t), "steps_planned": int(n_steps)}
+                raise TimeoutError(f"exceeded {max_seconds}s at epoch {ep + 1}, step {int(t)}/{int(n_steps)}")
         if log:
             log(f"  epoch {ep + 1}/{epochs} loss~{tot / max(1, steps_per_epoch // 50):.4f} ({time.time() - t0:.0f}s)")
     return {k: np.asarray(x) for k, x in P.items()}, mu, sd, time.time() - t0
@@ -198,15 +202,21 @@ def cmd_tune(a):
         cfg = sample_config(rng)  # always draw -> stable RNG stream on resume
         if i in done:
             continue
-        P, mu, sd, secs = train(Xtr, ytr, cfg, seed=a.seed + i)
-        pr = predict_proba(P, cfg, mu, sd, Xva)
-        f1, per = macro_f1(yva, pr.argmax(1))
-        row = {"family": "dl", "trial": i, "config": cfg, "val_macro_f1": f1, "val_f1_per_class": per,
-               "fit_seconds": round(secs, 1), "n_train": int(len(ytr)), "n_val": int(len(yva))}
+        t_start = time.time()
+        try:
+            P, mu, sd, secs = train(Xtr, ytr, cfg, seed=a.seed + i, max_seconds=a.max_seconds)
+            pr = predict_proba(P, cfg, mu, sd, Xva)
+            f1, per = macro_f1(yva, pr.argmax(1))
+            row = {"family": "dl", "trial": i, "config": cfg, "val_macro_f1": f1, "val_f1_per_class": per,
+                   "fit_seconds": round(secs, 1), "n_train": int(len(ytr)), "n_val": int(len(yva))}
+        except TimeoutError as e:   # per-trial wall-clock cap: counted in the budget, excluded from ranking
+            row = {"family": "dl", "trial": i, "config": cfg, "val_macro_f1": -1.0, "val_f1_per_class": [],
+                   "aborted": True, "abort_reason": str(e), "fit_seconds": round(time.time() - t_start, 1),
+                   "n_train": int(len(ytr)), "n_val": int(len(yva))}
         fh.write(json.dumps(row) + "\n"); fh.flush()
         print(json.dumps(row), flush=True)
     rows = [json.loads(l) for l in open(jl) if l.strip()]
-    json.dump({"trials": rows, "best": max(rows, key=lambda r: r["val_macro_f1"])}, open(a.out, "w"), indent=1)
+    json.dump({"trials": rows, "best": max((r for r in rows if not r.get("aborted")), key=lambda r: r["val_macro_f1"])}, open(a.out, "w"), indent=1)
 
 
 def cmd_fit(a):
@@ -222,12 +232,30 @@ def cmd_fit(a):
     print(f"fit done in {secs:.0f}s", flush=True)
 
 
+def cmd_partial(a):
+    """Diagnostic: re-run one trial's config/seed under the time cap and score the partially trained network."""
+    z = np.load(a.data)
+    rng = np.random.default_rng(a.seed)
+    for i in range(a.trial + 1):
+        cfg = sample_config(rng)
+    P, mu, sd, secs, info = train(z["Xtr"], z["ytr"], cfg, seed=a.seed + a.trial, max_seconds=a.max_seconds, partial_ok=True)
+    pr = predict_proba(P, cfg, mu, sd, z["Xva"])
+    f1, per = macro_f1(z["yva"], pr.argmax(1))
+    json.dump({"trial": a.trial, "partial_val_macro_f1": f1, "partial_val_f1_per_class": per, "fit_seconds": round(secs, 1), **info,
+               "note": "measured in a re-run of the same config and seed, stopped by the same wall-clock cap; not used for ranking"},
+              open(a.out, "w"), indent=1)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     sp = ap.add_subparsers(dest="cmd", required=True)
     t = sp.add_parser("tune"); t.add_argument("--data"); t.add_argument("--trials", type=int, default=10)
     t.add_argument("--seed", type=int, default=0); t.add_argument("--out")
+    t.add_argument("--max-seconds", type=float, default=600.0)
+    q = sp.add_parser("partial"); q.add_argument("--data"); q.add_argument("--trial", type=int); q.add_argument("--seed", type=int, default=0)
+    q.add_argument("--max-seconds", type=float, default=600.0); q.add_argument("--out")
     f = sp.add_parser("fit"); f.add_argument("--data"); f.add_argument("--config"); f.add_argument("--out")
     f.add_argument("--seed", type=int, default=0)
     a = ap.parse_args()
-    cmd_tune(a) if a.cmd == "tune" else cmd_fit(a)
+    {"tune": cmd_tune, "fit": cmd_fit, "partial": cmd_partial}[a.cmd](a)
+

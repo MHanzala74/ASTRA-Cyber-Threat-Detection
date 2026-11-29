@@ -83,13 +83,15 @@ def summarize_tuning() -> dict:
     rows = jl_read(RES / "tuning_trials.jsonl") + jl_read(RES / "tuning_trials_dl.jsonl")
     summ = {}
     for fam in FAMILIES:
-        r = [x for x in rows if x["family"] == fam]
-        if not r:
+        r_all = [x for x in rows if x["family"] == fam]
+        if not r_all:
             continue
+        r = [x for x in r_all if not x.get("aborted")]
         best = max(r, key=lambda x: x["val_macro_f1"])
         v = np.array([x["val_macro_f1"] for x in r])
-        summ[fam] = {"trials": len(r), "train_rows_per_trial": r[0]["n_train"], "val_rows": r[0]["n_val"],
-                     "compute_seconds_total": round(sum(x["fit_seconds"] for x in r), 1),
+        summ[fam] = {"trials": len(r_all), "trials_completed": len(r), "trials_aborted_time_cap": len(r_all) - len(r),
+                     "train_rows_per_trial": r[0]["n_train"], "val_rows": r[0]["n_val"],
+                     "compute_seconds_total": round(sum(x["fit_seconds"] for x in r_all), 1),
                      "val_macro_f1_best": best["val_macro_f1"], "val_macro_f1_median": float(np.median(v)),
                      "val_macro_f1_worst": float(v.min()), "best_trial": best["trial"], "best_config": best["config"]}
     sel = {"best_overall": max(summ, key=lambda f: summ[f]["val_macro_f1_best"]),
@@ -402,7 +404,7 @@ def candidates(top_k=3):
     rows = jl_read(RES / "tuning_trials.jsonl") + jl_read(RES / "tuning_trials_dl.jsonl")
     out = []
     for fam in FAMILIES:
-        r = sorted([x for x in rows if x["family"] == fam], key=lambda x: -x["val_macro_f1"])[:top_k]
+        r = sorted([x for x in rows if x["family"] == fam and not x.get("aborted")], key=lambda x: -x["val_macro_f1"])[:top_k]
         out += r
     return out
 
@@ -445,7 +447,10 @@ def select_final() -> dict:
         tab.append({"family": cd["family"], "trial": cd["trial"], "config": cd["config"],
                     "val_macro_f1": cd["val_macro_f1"], "hard_score": float(np.mean([h["macro_f1"] for h in folds])),
                     "hard_folds": {h["held"]: h["macro_f1"] for h in folds},
-                    "held_flagged_any_threat": {h["held"]: h["held_flagged_any_threat"] for h in folds}})
+                    # report-only (never used for selection): detection of the held-out variant itself
+                    "held_flagged_any_threat": {h["held"]: h["held_flagged_any_threat"] for h in folds},
+                    "held_recall_own_class": {h["held"]: h["held_recall_own_class"] for h in folds},
+                    "held_n": {h["held"]: h["held_n"] for h in folds}})
     def best(rows):
         top = max(r["hard_score"] for r in rows)
         near = [r for r in rows if top - r["hard_score"] < 0.002]
