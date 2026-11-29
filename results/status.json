@@ -1,6 +1,6 @@
 {
- "stage": "diagnostics",
- "written_utc": "2026-11-29T12:40:27Z",
+ "stage": "watcher_idle",
+ "written_utc": "2026-11-29T12:50:48Z",
  "done": [
   "data cleaning + audit of the 7 files",
   "chunk-size sweep and leakage scenarios",
@@ -9,14 +9,14 @@
   "selection.json written (before any test-fold number)",
   "docs/compute_plan.md",
   "final fits + test-fold metrics with CIs (final_test_metrics.json)",
-  "hard protocols with CIs (18/18 model x protocol runs)"
- ],
- "not_done": [
-  "SSH-Patator/GoldenEye diagnostics (only if numbers differ strongly)",
+  "hard protocols with CIs (18/18 model x protocol runs)",
   "probes: out-of-scope flagging",
   "probes: unseen-day benign FPR",
   "probes: feature-group ablation",
-  "probes: TreeSHAP importance",
+  "probes: TreeSHAP importance"
+ ],
+ "not_done": [
+  "SSH-Patator/GoldenEye diagnostics (only if numbers differ strongly)",
   "model export + API test run",
   "notebooks",
   "docs write-up (docs/REPORT.md)"

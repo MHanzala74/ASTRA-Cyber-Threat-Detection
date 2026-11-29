@@ -1,0 +1,170 @@
+{
+ "note": "flagged = predicted as any threat class (not benign); no OOS class exists in the label set",
+ "rows_identical_to_in_scope_vector": 29,
+ "models": {
+  "xgb": {
+   "Bot": {
+    "n": 1437,
+    "n_groups": 191,
+    "flagged": {
+     "point": 0.0,
+     "lo": 0.0,
+     "hi": 0.0
+    },
+    "predicted_class_counts": {
+     "benign": 1437,
+     "bruteforce": 0,
+     "ddos": 0,
+     "dos": 0,
+     "portscan": 0
+    }
+   },
+   "Web Attack Brute Force": {
+    "n": 1470,
+    "n_groups": 91,
+    "flagged": {
+     "point": 0.05102040816326531,
+     "lo": 0.04607397536924503,
+     "hi": 0.05671251060497291
+    },
+    "predicted_class_counts": {
+     "benign": 1395,
+     "bruteforce": 0,
+     "ddos": 0,
+     "dos": 72,
+     "portscan": 3
+    }
+   },
+   "Web Attack XSS": {
+    "n": 652,
+    "n_groups": 29,
+    "flagged": {
+     "point": 0.009202453987730062,
+     "lo": 0.0,
+     "hi": 0.03249688217919264
+    },
+    "predicted_class_counts": {
+     "benign": 646,
+     "bruteforce": 0,
+     "ddos": 0,
+     "dos": 3,
+     "portscan": 3
+    }
+   },
+   "Web Attack Sql Injection": {
+    "n": 21,
+    "n_groups": 6,
+    "flagged": {
+     "point": 0.6190476190476191,
+     "lo": 0.47619047619047616,
+     "hi": 0.7777777777777778
+    },
+    "predicted_class_counts": {
+     "benign": 8,
+     "bruteforce": 2,
+     "ddos": 0,
+     "dos": 11,
+     "portscan": 0
+    }
+   },
+   "Heartbleed": {
+    "n": 11,
+    "n_groups": 2,
+    "flagged": {
+     "point": 0.0,
+     "lo": 0.0,
+     "hi": 0.0
+    },
+    "predicted_class_counts": {
+     "benign": 11,
+     "bruteforce": 0,
+     "ddos": 0,
+     "dos": 0,
+     "portscan": 0
+    }
+   }
+  },
+  "dl": {
+   "Bot": {
+    "n": 1437,
+    "n_groups": 191,
+    "flagged": {
+     "point": 0.0,
+     "lo": 0.0,
+     "hi": 0.0
+    },
+    "predicted_class_counts": {
+     "benign": 1437,
+     "bruteforce": 0,
+     "ddos": 0,
+     "dos": 0,
+     "portscan": 0
+    }
+   },
+   "Web Attack Brute Force": {
+    "n": 1470,
+    "n_groups": 91,
+    "flagged": {
+     "point": 0.863265306122449,
+     "lo": 0.8506488141732689,
+     "hi": 0.8748235422300856
+    },
+    "predicted_class_counts": {
+     "benign": 201,
+     "bruteforce": 56,
+     "ddos": 0,
+     "dos": 0,
+     "portscan": 1213
+    }
+   },
+   "Web Attack XSS": {
+    "n": 652,
+    "n_groups": 29,
+    "flagged": {
+     "point": 0.9294478527607362,
+     "lo": 0.9041466715267295,
+     "hi": 0.9497913782644538
+    },
+    "predicted_class_counts": {
+     "benign": 46,
+     "bruteforce": 1,
+     "ddos": 0,
+     "dos": 4,
+     "portscan": 601
+    }
+   },
+   "Web Attack Sql Injection": {
+    "n": 21,
+    "n_groups": 6,
+    "flagged": {
+     "point": 0.47619047619047616,
+     "lo": 0.35,
+     "hi": 0.5833333333333334
+    },
+    "predicted_class_counts": {
+     "benign": 11,
+     "bruteforce": 8,
+     "ddos": 0,
+     "dos": 2,
+     "portscan": 0
+    }
+   },
+   "Heartbleed": {
+    "n": 11,
+    "n_groups": 2,
+    "flagged": {
+     "point": 0.0,
+     "lo": 0.0,
+     "hi": 0.0
+    },
+    "predicted_class_counts": {
+     "benign": 11,
+     "bruteforce": 0,
+     "ddos": 0,
+     "dos": 0,
+     "portscan": 0
+    }
+   }
+  }
+ }
+}
