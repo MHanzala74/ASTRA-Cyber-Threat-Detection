@@ -71,6 +71,16 @@ def init_params(jax, jnp, key, d_in, cfg):
     ks = jax.random.split(key, 2 * L + 3)
     dense = lambda k, a, b: (jax.random.normal(k, (a, b)) * np.sqrt(2.0 / a), jnp.zeros(b))
     P = {}
+    if cfg["arch"] == "cnn":      # 1D convolution over the feature positions (input = (batch, 51, 1))
+        C, k = cfg["channels"], cfg.get("kernel", 3)
+        cin = 1
+        for i in range(L):
+            P[f"Wc{i}"] = jax.random.normal(ks[i], (k, cin, C)) * np.sqrt(2.0 / (k * cin))
+            P[f"bc{i}"] = jnp.zeros(C)
+            cin = C
+        P["Wd"], P["bd"] = dense(ks[L], d_in * C, w)
+        P["Wo"], P["bo"] = dense(ks[-1], w, K)
+        return P
     if cfg["arch"] == "mlp":
         dims = [d_in] + [w] * L
         for i in range(L):
@@ -100,6 +110,17 @@ def make_forward(jax, jnp, cfg):
         keep = jax.random.bernoulli(key, 1 - p, h.shape)
         return jnp.where(keep, h / (1 - p), 0.0)
 
+    def forward_cnn(P, x, key=None, train=False):
+        h = x[:, :, None]
+        for i in range(L):
+            h = jax.lax.conv_general_dilated(h, P[f"Wc{i}"], (1,), "SAME", dimension_numbers=("NWC", "WIO", "NWC")) + P[f"bc{i}"]
+            h = jax.nn.relu(h)
+        h = jax.nn.relu(h.reshape(h.shape[0], -1) @ P["Wd"] + P["bd"])
+        if train and p > 0:
+            key, k2 = jax.random.split(key)
+            h = drop(h, k2)
+        return h @ P["Wo"] + P["bo"]
+
     def forward(P, x, key=None, train=False):
         if arch == "mlp":
             h = x
@@ -118,7 +139,7 @@ def make_forward(jax, jnp, cfg):
             h = h + u @ P[f"Wb{i}"] + P[f"bb{i}"]
         return ln(h, P["g_out"], P["be_out"]) @ P["Wo"] + P["bo"]
 
-    return forward
+    return forward_cnn if arch == "cnn" else forward
 
 
 def train(Xtr, ytr, cfg, seed=0, log=None, max_seconds=None, partial_ok=False):

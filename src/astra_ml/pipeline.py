@@ -29,6 +29,10 @@ CHUNK, SEED = 500, 42                 # chunk size (rows) for grouping; split se
 CAP_TUNE, CAP_FINAL, CAP_HARD = 60_000, 300_000, 60_000   # per-class training caps
 N_TRIALS = 8                          # identical random-search budget for every family
 FAMILIES = ["lr", "rf", "xgb", "lgbm", "dl"]
+# One hand-chosen 1D-CNN (convolution over the 51 feature positions). It was NOT part of the 8-trial tuning:
+# no hyper-parameter search was run for it, and it did not take part in the selection rule.
+CNN_CFG = {"arch": "cnn", "channels": 16, "n_layers": 2, "kernel": 3, "width": 128, "dropout": 0.1, "lr": 0.002,
+           "weight_decay": 1e-4, "batch_size": 1024, "epochs": 10, "class_weight": "sqrt"}
 LOSO = [1, 2, 4, 5, 6, 7]             # FTP, SSH, Hulk, GoldenEye, slowloris, Slowhttptest
 CLS = data.CLASSES
 SUBN = data.SUBTYPE_NAMES
@@ -145,6 +149,7 @@ def final_specs(sel, c):
         "lgbm": ("lgbm", cfgs["lgbm"]), "dl": ("dl", cfgs["dl"]),
         "rf_shipped_cfg": ("rf", {**MD.SHIPPED_RF, "max_samples": 187_000}),
         "xgb_shipped_cfg": ("xgb", MD.SHIPPED_XGB),
+        "dl_cnn": ("dl", CNN_CFG),
     }
 
 
@@ -225,7 +230,9 @@ def run_hard(c, tag, fam, cfg, jsonl=None, log=print):
     done = {(r["model"], r["protocol"]) for r in jl_read(jsonl)}
     fh = open(jsonl, "a")
     for pname, tr, te, held in hard_protocol_defs(c):
-        if (tag, pname) in done:
+        sfile = WORK / ("hs_" + tag.replace(":", "_") + "__" + pname.replace(":", "_").replace(" ", "_") + ".npz")
+        row_done = (tag, pname) in done
+        if row_done and sfile.exists():
             continue
         trc = S.capped_subsample(c.y, tr, CAP_HARD, 0)
         probs, secs, _ = fit_predict(fam, cfg, c.X[trc], c.y[trc], {"te": c.X[te]}, seed=0)
@@ -250,7 +257,10 @@ def run_hard(c, tag, fam, cfg, jsonl=None, log=print):
         row["by_subtype"] = by_sub
         if held is not None:
             row["held_out_subtype"] = SUBN[held]
-        fh.write(json.dumps(row) + "\n"); fh.flush()
+        np.savez_compressed(sfile, score=(1.0 - probs["te"][:, 0]).astype(np.float32), pred=p.astype(np.int8),
+                            y=yt.astype(np.int8), sub=st.astype(np.int8), g=g.astype(np.int32))
+        if not row_done:
+            fh.write(json.dumps(row) + "\n"); fh.flush()
         log(f"{tag} {pname}: macro-F1 {row['metrics']['macro_f1']:.4f} ({secs:.0f}s)")
 
 
@@ -324,6 +334,8 @@ def unseen_benign_probe(c, sel, cleaned_csv, tags=None, log=print) -> dict:
         cfg = final_specs(sel, c)[fam][1]
         probs, secs, _ = fit_predict(fam, cfg, c.X[ftr][:, fi], c.y[ftr],
                                      {"test": c.X[te][:, fi], "probe": Xp}, seed=0)
+        np.savez_compressed(WORK / f"unseen_scores_{fam}.npz", s_test=(1 - probs["test"][:, 0]).astype(np.float32), y_test=yt.astype(np.int8),
+                            g_test=gt.astype(np.int32), s_probe=(1 - probs["probe"][:, 0]).astype(np.float32), g_probe=gp.astype(np.int32))
         pt, pp = probs["test"].argmax(1), probs["probe"].argmax(1)
         cm_g, _ = M.cm_by_group(yt, pt, gt)
         fpr_t = M.group_bootstrap_rate(pt[yt == 0] != 0, gt[yt == 0], 1000, 0)
@@ -525,3 +537,92 @@ def ssh_golden_diagnostics(c, sel, seeds=(0, 1, 2), log=print):
                        "recall_own_class": float((p == k).mean()), "fit_seconds": round(secs, 1)}
                 fh.write(json.dumps(row) + "\n"); fh.flush()
                 log(f"{fam} {SUBN[s]} {vname} seed{seed}: flagged {r_any[0]:.3f}")
+
+
+# ------------------------------------------------------------------ extra (untuned) candidate on the selection folds
+def score_extra_candidate(c, name, fam, cfg, log=print):
+    """Score a candidate that was NOT tuned and is NOT part of the selection, with the same recipe as the
+    candidates in docs/selection_rule.md: in-distribution validation macro-F1 and the three selection folds."""
+    fh = RES / "extra_candidates.jsonl"
+    if any(r["candidate"] == name for r in jl_read(fh)):
+        return
+    sp = c.sp
+    trc = S.capped_subsample(c.y, sp["tr"], CAP_TUNE, 0)
+    probs, secs, _ = fit_predict(fam, cfg, c.X[trc], c.y[trc], {"val": c.X[sp["val"]]}, seed=0)
+    val = M.metrics_from_cm(M.confusion(c.y[sp["val"]], probs["val"].argmax(1)))["macro_f1"]
+    folds = {}
+    for s_ in SEL_LOSO:
+        tr = sp["tr"][c.sub[sp["tr"]] != s_]
+        te = np.union1d(sp["val"], sp["tr"][c.sub[sp["tr"]] == s_])
+        t2 = S.capped_subsample(c.y, tr, CAP_TUNE, 0)
+        pr, _, _ = fit_predict(fam, cfg, c.X[t2], c.y[t2], {"te": c.X[te]}, seed=0)
+        p = pr["te"].argmax(1); held = c.sub[te] == s_
+        folds[SUBN[s_]] = {"macro_f1": M.metrics_from_cm(M.confusion(c.y[te], p))["macro_f1"],
+                           "held_flagged_any_threat": float((p[held] != 0).mean()),
+                           "held_recall_own_class": float((p[held] == int(data.SUBTYPE_TO_CLASS_ID[s_])).mean())}
+    row = {"candidate": name, "family": fam, "config": cfg, "tuned": False, "val_macro_f1": val,
+           "hard_score": float(np.mean([f["macro_f1"] for f in folds.values()])), "hard_folds": folds,
+           "fit_seconds_first_fit": round(secs, 1), "note": "not tuned; not part of the selection"}
+    open(fh, "a").write(json.dumps(row) + "\n")
+    log(f"extra candidate {name}: val {val:.4f} hard {row['hard_score']:.4f}")
+
+
+# ------------------------------------------------------------------ detection at a fixed benign false-alarm rate
+FPR_TARGETS = (0.001, 0.005, 0.01)
+
+
+def detection_at_fpr(ref_scores, tgt_scores, tgt_groups, fprs=FPR_TARGETS, n_boot=500):
+    """Threshold on the attack score (1 - P(benign)) is set on held-out BENIGN flows so that they raise
+    ``fpr`` false alarms; the share of target flows above it is the detection rate (chunk-bootstrap CI)."""
+    out = {}
+    for f in fprs:
+        thr = float(np.quantile(ref_scores, 1 - f, method="higher"))
+        r = M.group_bootstrap_rate(tgt_scores > thr, tgt_groups, n_boot, 0)
+        out[str(f)] = {"threshold": thr, "achieved_benign_fpr": float((ref_scores > thr).mean()),
+                       "rate": r[0], "ci95": [r[1], r[2]], "n": int(len(tgt_scores)), "n_groups": r[3]}
+    return out
+
+
+def fpr_analysis_hard() -> dict:
+    out = {"fpr_targets": list(FPR_TARGETS), "threshold_rule": "attack score = 1 - P(benign); threshold set on the benign flows "
+           "of the same protocol's test set (never in training) so that they produce the target false-alarm rate",
+           "models": {}}
+    for f in sorted(WORK.glob("hs_*.npz")):
+        tag, pname = f.stem[3:].split("__", 1)
+        z = np.load(f); ref = z["score"][z["y"] == 0]
+        rec = {"benign_ref_n": int(len(ref)),
+               "argmax_operating_point": {"benign_fpr": float((z["pred"][z["y"] == 0] != 0).mean())}, "subtypes": {}}
+        for s_ in np.unique(z["sub"]):
+            if s_ == 0 or s_ >= data.N_IN_SCOPE_SUBTYPES:
+                continue
+            m = z["sub"] == s_
+            rec["subtypes"][SUBN[s_]] = {"argmax_flagged": float((z["pred"][m] != 0).mean()),
+                                         "at_fixed_fpr": detection_at_fpr(ref, z["score"][m], z["g"][m])}
+        out["models"].setdefault(tag, {})[pname] = rec
+    (RES / "matched_fpr_hard.json").write_text(json.dumps(out, indent=1))
+    return out
+
+
+def fpr_analysis_oos_unseen(c, sel) -> dict:
+    oos, uns = {"models": {}}, {"models": {}}
+    g = (c.raw_idx_o // CHUNK).astype(np.int64)
+    te = c.sp["test"]; yt = c.y[te]
+    for name in final_specs(sel, c):
+        f = WORK / f"final_{name}.npz"
+        if not f.exists():
+            continue
+        z = np.load(f); ref = 1 - z["proba_test"][yt == 0, 0]; so = 1 - z["proba_oos"][:, 0]
+        oos["models"][name] = {SUBN[s_]: {"n": int((c.subo == s_).sum()),
+                                          "at_fixed_fpr": detection_at_fpr(ref, so[c.subo == s_], g[c.subo == s_])}
+                               for s_ in range(data.N_IN_SCOPE_SUBTYPES, len(SUBN)) if (c.subo == s_).any()}
+    for f in sorted(WORK.glob("unseen_scores_*.npz")):
+        z = np.load(f); ref = z["s_test"][z["y_test"] == 0]; out = {}
+        for fp in FPR_TARGETS:
+            thr = float(np.quantile(ref, 1 - fp, method="higher"))
+            r = M.group_bootstrap_rate(z["s_probe"] > thr, z["g_probe"], 500, 0)
+            out[str(fp)] = {"threshold": thr, "control_fpr": float((ref > thr).mean()), "unseen_day_fpr": r[0], "ci95": [r[1], r[2]],
+                            "n_probe": int(len(z["s_probe"])), "n_groups": r[3]}
+        uns["models"][f.stem.replace("unseen_scores_", "")] = out
+    (RES / "matched_fpr_oos.json").write_text(json.dumps(oos, indent=1))
+    (RES / "matched_fpr_unseen.json").write_text(json.dumps(uns, indent=1))
+    return {"oos": oos, "unseen": uns}

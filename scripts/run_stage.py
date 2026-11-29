@@ -46,6 +46,15 @@ def main(stages):
                     fn(); print(f"probe {name}: ok", flush=True)
                 except Exception:
                     print(f"probe {name}: FAILED", flush=True); traceback.print_exc()
+        elif st == "extras":
+            P.score_extra_candidate(c, "dl_cnn_untuned", "dl", P.CNN_CFG, log=lambda s: print(s, flush=True))
+        elif st == "hardscores":
+            sel = json.loads((P.RES / "selection.json").read_text())
+            for tag, fam, cfg in [("best_xgb", "xgb", sel["configs"]["xgb"]), ("best_overall:" + sel["best_overall"], sel["best_overall"], sel["configs"][sel["best_overall"]]),
+                                  ("cnn_untuned", "dl", P.CNN_CFG)]:
+                P.run_hard(c, tag, fam, cfg, log=lambda s: print(s, flush=True))
+        elif st == "fpr":
+            P.fpr_analysis_hard(); P.fpr_analysis_oos_unseen(c, json.loads((P.RES / "selection.json").read_text()))
         elif st == "diag":
             P.ssh_golden_diagnostics(c, json.loads((P.RES / "selection.json").read_text()), log=lambda s: print(s, flush=True))
         elif st == "all":
