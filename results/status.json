@@ -1,6 +1,6 @@
 {
  "stage": "watcher",
- "written_utc": "2026-11-29T06:50:37Z",
+ "written_utc": "2026-11-29T06:56:31Z",
  "done": [
   "data cleaning + audit of the 7 files",
   "chunk-size sweep and leakage scenarios",
@@ -11,7 +11,7 @@
   "final fits + test-fold metrics with CIs (final_test_metrics.json)"
  ],
  "not_done": [
-  "hard protocols with CIs (1/18 model x protocol runs)",
+  "hard protocols with CIs (8/18 model x protocol runs)",
   "SSH-Patator/GoldenEye diagnostics (only if numbers differ strongly)",
   "probes: out-of-scope flagging",
   "probes: unseen-day benign FPR",
