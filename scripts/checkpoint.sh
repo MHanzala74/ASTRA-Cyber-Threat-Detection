@@ -4,7 +4,7 @@
 set -e
 cd "$(dirname "$0")/.."
 STAGE="$1"; MSG="$2"
-printf '{"stage": "%s", "finished_utc": "%s"}\n' "$STAGE" "$(date -u +%FT%TZ)" > results/status.json
+python3 scripts/status.py "$STAGE"
 git add results src scripts docs tests notebooks models/*.md 2>/dev/null || git add results src scripts docs tests notebooks
 git commit -q -m "$MSG" || true
 git push -q "https://x-access-token:${GH_TOKEN}@github.com/MHanzala74/ASTRA-Cyber-Threat-Detection.git" HEAD:wip/honest-evaluation-v2 2>&1 | sed "s/${GH_TOKEN}/<TOKEN>/g" | tail -1
