@@ -471,3 +471,57 @@ def select_final() -> dict:
            "best_treeshap_compatible": "xgb" if "xgb" in chosen else None}
     (RES / "selection.json").write_text(json.dumps(sel, indent=1))
     return sel
+
+
+# ------------------------------------------------------------------ diagnostics: held-out variant detection
+def ssh_golden_diagnostics(c, sel, seeds=(0, 1, 2), log=print):
+    """Leave-one-subtype-out detection of GoldenEye (and SSH-Patator for DL) with one factor changed at a time.
+    Factors named by the independent pipeline: 50k cap, first-80% window of the remaining rows, keeping label-conflict
+    vectors, 8 NN epochs. Added by me: class weighting off. Test rows = all flows of the held-out subtype."""
+    f2 = WORK / "dataset_keepconf.npz"
+    if not f2.exists():
+        data.prepare(os.environ.get("ASTRA_RAW_CSV", "/home/claude/data/mydata.csv"), f2, drop_conflicts=False)
+    d2 = data.load_dataset(f2)
+    cfg_dl, cfg_x = dict(sel["configs"]["dl"]), dict(sel["configs"]["xgb"])
+    out_path = RES / "ssh_golden_diagnostics.jsonl"
+    done = {(r["family"], r["held"], r["variant"], r["seed"]) for r in jl_read(out_path)}
+    fh = open(out_path, "a")
+
+    def variant_defs(fam, cfg):
+        base = dict(cap=60_000, window=False, keepconf=False, cfg=cfg)
+        v = {"B0_all_rows_except_held": base,
+             "V1_cap50k": {**base, "cap": 50_000},
+             "V2_first80pct_window": {**base, "window": True},
+             "V3_keep_conflict_vectors": {**base, "keepconf": True}}
+        if fam == "dl":
+            v["V4_8_epochs"] = {**base, "cfg": {**cfg, "epochs": 8}}
+            v["V5_no_class_weights"] = {**base, "cfg": {**cfg, "class_weight": "none"}}
+        v["V6_all_independent_factors"] = {**base, "cap": 50_000, "window": True, "keepconf": True,
+                                           "cfg": {**cfg, "epochs": 8, "class_weight": "none"} if fam == "dl" else cfg}
+        return v
+
+    jobs = [("dl", cfg_dl, 5), ("xgb", cfg_x, 5), ("dl", cfg_dl, 2)]
+    for fam, cfg, s in jobs:
+        held_idx = np.flatnonzero(c.sub == s)
+        g = c.chunk[held_idx]; k = int(data.SUBTYPE_TO_CLASS_ID[s])
+        vd = variant_defs(fam, cfg)
+        if s == 2 or fam == "xgb":      # SSH and the tree reference only for the baseline and the all-factors variant
+            vd = {n: v for n, v in vd.items() if n.startswith(("B0", "V6", "V2"))}
+        for vname, v in vd.items():
+            for seed in seeds:
+                if (fam, SUBN[s], vname, seed) in done:
+                    continue
+                X, y, sub = (d2["X"], d2["y"], d2["sub"]) if v["keepconf"] else (c.X, c.y, c.sub)
+                rem = np.flatnonzero(sub != s)
+                if v["window"]:
+                    rem = rem[: int(0.8 * len(rem))]
+                tr = S.capped_subsample(y, rem, v["cap"], seed)
+                probs, secs, _ = fit_predict(fam, v["cfg"], X[tr], y[tr], {"held": c.X[held_idx]}, seed=seed)
+                p = probs["held"].argmax(1)
+                r_any = M.group_bootstrap_rate(p != 0, g, 500, 0)
+                row = {"family": fam, "held": SUBN[s], "variant": vname, "seed": seed, "n_train": int(len(tr)),
+                       "train_class_counts": np.bincount(y[tr], minlength=5).tolist(), "n_held": int(len(held_idx)),
+                       "flagged_any_threat": r_any[0], "flagged_ci": [r_any[1], r_any[2]],
+                       "recall_own_class": float((p == k).mean()), "fit_seconds": round(secs, 1)}
+                fh.write(json.dumps(row) + "\n"); fh.flush()
+                log(f"{fam} {SUBN[s]} {vname} seed{seed}: flagged {r_any[0]:.3f}")

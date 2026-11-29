@@ -35,6 +35,8 @@ def main(stages):
             tags = [("best_overall:" + sel["best_overall"], sel["best_overall"]), ("best_xgb", "xgb")]
             for tag, fam in dict(tags).items() if False else tags:
                 P.run_hard(c, tag, fam, sel["configs"][fam], log=lambda s: print(s, flush=True))
+        elif st == "diag":
+            P.ssh_golden_diagnostics(c, json.loads((P.RES / "selection.json").read_text()), log=lambda s: print(s, flush=True))
         elif st == "all":
             main(["tune", "hardsel", "select", "final", "report", "hard"])
 

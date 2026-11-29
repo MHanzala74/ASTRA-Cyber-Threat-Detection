@@ -100,7 +100,8 @@ def row_hash(X: np.ndarray | pd.DataFrame) -> np.ndarray:
     return pd.util.hash_pandas_object(df, index=False).to_numpy()
 
 
-def prepare(csv_path: str | Path, out_npz: str | Path, report_json: str | Path | None = None) -> dict:
+def prepare(csv_path: str | Path, out_npz: str | Path, report_json: str | Path | None = None,
+            drop_conflicts: bool = True) -> dict:
     """Clean the raw CSV and write a compact dataset.
 
     Steps (all counted per sub-type in the returned report):
@@ -137,7 +138,7 @@ def prepare(csv_path: str | Path, out_npz: str | Path, report_json: str | Path |
     is_conflict = in_scope & np.isin(h, conflict_hashes)
     report["conflicting_vectors"] = int(len(conflict_hashes))
     report["conflict_rows_per_class"] = {CLASSES[c]: int((is_conflict & (cls == c)).sum()) for c in range(5)}
-    cand = in_scope & ~is_conflict
+    cand = in_scope & ~is_conflict if drop_conflicts else in_scope.copy()   # diagnostic variant keeps conflicts (first occurrence wins)
     first = np.zeros(len(h), dtype=bool)
     idx_in = np.flatnonzero(in_scope)
     first[idx_in] = ~pd.Series(h[idx_in]).duplicated(keep="first").to_numpy()  # in-scope rows only
