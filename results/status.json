@@ -1,6 +1,6 @@
 {
  "stage": "watcher",
- "written_utc": "2026-11-29T15:31:55Z",
+ "written_utc": "2026-11-29T15:41:57Z",
  "done": [
   "data cleaning + audit of the 7 files",
   "chunk-size sweep and leakage scenarios",

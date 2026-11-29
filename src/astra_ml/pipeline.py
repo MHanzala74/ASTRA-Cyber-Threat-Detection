@@ -626,3 +626,28 @@ def fpr_analysis_oos_unseen(c, sel) -> dict:
     (RES / "matched_fpr_oos.json").write_text(json.dumps(oos, indent=1))
     (RES / "matched_fpr_unseen.json").write_text(json.dumps(uns, indent=1))
     return {"oos": oos, "unseen": uns}
+
+
+# ------------------------------------------------------------------ export of API-compatible artifacts
+def export_models(c, sel, out_dir=None) -> dict:
+    """Write an artifact folder with the same file names the API loads (scaler, rf, xgb, label encoder).
+    Models are the final tuned RF and XGBoost, trained on RobustScaler-scaled features (scaler fit on the dev rows)."""
+    import shutil
+    import sklearn
+    import xgboost
+    out_dir = Path(out_dir or REPO / "models" / "astra_v2")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    _, _, sc = scaled_features(c)
+    joblib.dump(sc, out_dir / "scaler.pkl")
+    joblib.dump(joblib.load(WORK / "model_xgb.pkl"), out_dir / "xgb_multiclass.pkl", compress=3)
+    joblib.dump(joblib.load(WORK / "model_rf.pkl"), out_dir / "rf_multiclass.pkl", compress=3)
+    shutil.copy(REPO / "artifacts" / "label_encoder.pkl", out_dir / "label_encoder.pkl")
+    meta = {"libraries": {"scikit-learn": sklearn.__version__, "xgboost": xgboost.__version__},
+            "features": data.FEATURES, "classes": CLS, "final_training_rows": int(len(S.capped_subsample(c.y, c.sp["dev"], CAP_FINAL, 1))),
+            "xgb_config": sel["configs"]["xgb"], "rf_config": final_specs(sel, c)["rf"][1],
+            "informative_features": "45 of 51 vary in the training data (6 Bulk features are constant); XGBoost #4 additionally never uses RST_Flag_Count",
+            "note": "same interface as artifacts/: 51 features, 5 classes, scaler -> rf/xgb. The deep-learning models are not exported (API would need changes)."}
+    (out_dir / "metadata.json").write_text(json.dumps(meta, indent=1))
+    sizes = {f.name: round(f.stat().st_size / 1e6, 1) for f in out_dir.iterdir()}
+    (RES / "export_sizes_mb.json").write_text(json.dumps(sizes, indent=1))
+    return sizes

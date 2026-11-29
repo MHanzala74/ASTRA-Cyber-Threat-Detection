@@ -55,6 +55,8 @@ def main(stages):
                 P.run_hard(c, tag, fam, cfg, log=lambda s: print(s, flush=True))
         elif st == "fpr":
             P.fpr_analysis_hard(); P.fpr_analysis_oos_unseen(c, json.loads((P.RES / "selection.json").read_text()))
+        elif st == "export":
+            print(P.export_models(c, json.loads((P.RES / "selection.json").read_text())))
         elif st == "diag":
             P.ssh_golden_diagnostics(c, json.loads((P.RES / "selection.json").read_text()), log=lambda s: print(s, flush=True))
         elif st == "all":
