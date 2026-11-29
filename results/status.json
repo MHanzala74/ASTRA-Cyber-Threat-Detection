@@ -1,6 +1,6 @@
 {
- "stage": "watcher",
- "written_utc": "2026-11-29T06:56:31Z",
+ "stage": "step3_done",
+ "written_utc": "2026-11-29T07:01:18Z",
  "done": [
   "data cleaning + audit of the 7 files",
   "chunk-size sweep and leakage scenarios",
@@ -8,10 +8,10 @@
   "hard-fold selection folds (45/45)",
   "selection.json written (before any test-fold number)",
   "docs/compute_plan.md",
-  "final fits + test-fold metrics with CIs (final_test_metrics.json)"
+  "final fits + test-fold metrics with CIs (final_test_metrics.json)",
+  "hard protocols with CIs (18/18 model x protocol runs)"
  ],
  "not_done": [
-  "hard protocols with CIs (8/18 model x protocol runs)",
   "SSH-Patator/GoldenEye diagnostics (only if numbers differ strongly)",
   "probes: out-of-scope flagging",
   "probes: unseen-day benign FPR",
