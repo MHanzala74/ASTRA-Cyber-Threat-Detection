@@ -35,6 +35,17 @@ def main(stages):
             tags = [("best_overall:" + sel["best_overall"], sel["best_overall"]), ("best_xgb", "xgb")]
             for tag, fam in dict(tags).items() if False else tags:
                 P.run_hard(c, tag, fam, sel["configs"][fam], log=lambda s: print(s, flush=True))
+        elif st == "probes":
+            import traceback
+            sel = json.loads((P.RES / "selection.json").read_text())
+            cleaned = os.environ.get("ASTRA_CLEANED_CSV", "/home/claude/data/cicids2017_cleaned.csv")
+            for name, fn in [("oos", lambda: P.oos_report(c, sel)), ("treeshap", lambda: P.shap_global(c)),
+                             ("ablation", lambda: P.ablation(c, sel, log=lambda s: print(s, flush=True))),
+                             ("unseen_benign", lambda: P.unseen_benign_probe(c, sel, cleaned, log=lambda s: print(s, flush=True)))]:
+                try:
+                    fn(); print(f"probe {name}: ok", flush=True)
+                except Exception:
+                    print(f"probe {name}: FAILED", flush=True); traceback.print_exc()
         elif st == "diag":
             P.ssh_golden_diagnostics(c, json.loads((P.RES / "selection.json").read_text()), log=lambda s: print(s, flush=True))
         elif st == "all":
