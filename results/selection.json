@@ -1,0 +1,744 @@
+{
+ "rule": "docs/selection_rule.md",
+ "candidates": [
+  {
+   "family": "lr",
+   "trial": 3,
+   "config": {
+    "C": 36.6250213382775,
+    "class_weight": "none"
+   },
+   "val_macro_f1": 0.8851068607858344,
+   "hard_score": 0.8053190534307891,
+   "hard_folds": {
+    "FTP-Patator": 0.7503164359720931,
+    "DoS slowloris": 0.7951130339065282,
+    "DoS Slowhttptest": 0.8705276904137463
+   },
+   "held_flagged_any_threat": {
+    "FTP-Patator": 0.005025125628140704,
+    "DoS slowloris": 0.9226725082146768,
+    "DoS Slowhttptest": 0.9177985948477752
+   },
+   "held_recall_own_class": {
+    "FTP-Patator": 0.005025125628140704,
+    "DoS slowloris": 0.5759036144578313,
+    "DoS Slowhttptest": 0.9177985948477752
+   },
+   "held_n": {
+    "FTP-Patator": 4975,
+    "DoS slowloris": 4565,
+    "DoS Slowhttptest": 4270
+   }
+  },
+  {
+   "family": "lr",
+   "trial": 2,
+   "config": {
+    "C": 11.650677907562484,
+    "class_weight": "none"
+   },
+   "val_macro_f1": 0.876359160636949,
+   "hard_score": 0.8057644610355456,
+   "hard_folds": {
+    "FTP-Patator": 0.736265115551131,
+    "DoS slowloris": 0.7946546228031071,
+    "DoS Slowhttptest": 0.8863736447523983
+   },
+   "held_flagged_any_threat": {
+    "FTP-Patator": 0.002814070351758794,
+    "DoS slowloris": 0.9220153340635269,
+    "DoS Slowhttptest": 0.9173302107728337
+   },
+   "held_recall_own_class": {
+    "FTP-Patator": 0.002814070351758794,
+    "DoS slowloris": 0.5752464403066813,
+    "DoS Slowhttptest": 0.9173302107728337
+   },
+   "held_n": {
+    "FTP-Patator": 4975,
+    "DoS slowloris": 4565,
+    "DoS Slowhttptest": 4270
+   }
+  },
+  {
+   "family": "lr",
+   "trial": 6,
+   "config": {
+    "C": 12.002391000117163,
+    "class_weight": "sqrt"
+   },
+   "val_macro_f1": 0.7843749312171168,
+   "hard_score": 0.7504622699984803,
+   "hard_folds": {
+    "FTP-Patator": 0.7082444646539274,
+    "DoS slowloris": 0.7553163025524903,
+    "DoS Slowhttptest": 0.7878260427890234
+   },
+   "held_flagged_any_threat": {
+    "FTP-Patator": 0.21849246231155778,
+    "DoS slowloris": 0.8987951807228916,
+    "DoS Slowhttptest": 0.9163934426229509
+   },
+   "held_recall_own_class": {
+    "FTP-Patator": 0.21849246231155778,
+    "DoS slowloris": 0.555093099671413,
+    "DoS Slowhttptest": 0.9163934426229509
+   },
+   "held_n": {
+    "FTP-Patator": 4975,
+    "DoS slowloris": 4565,
+    "DoS Slowhttptest": 4270
+   }
+  },
+  {
+   "family": "rf",
+   "trial": 7,
+   "config": {
+    "n_estimators": 100,
+    "max_depth": null,
+    "min_samples_leaf": 2,
+    "max_features": 0.3,
+    "class_weight": "sqrt"
+   },
+   "val_macro_f1": 0.9922843440793263,
+   "hard_score": 0.9346849315437562,
+   "hard_folds": {
+    "FTP-Patator": 0.8328100765125408,
+    "DoS slowloris": 0.9876649518012938,
+    "DoS Slowhttptest": 0.9835797663174342
+   },
+   "held_flagged_any_threat": {
+    "FTP-Patator": 0.00020100502512562814,
+    "DoS slowloris": 0.6451259583789705,
+    "DoS Slowhttptest": 0.2882903981264637
+   },
+   "held_recall_own_class": {
+    "FTP-Patator": 0.0,
+    "DoS slowloris": 0.6449069003285871,
+    "DoS Slowhttptest": 0.28782201405152225
+   },
+   "held_n": {
+    "FTP-Patator": 4975,
+    "DoS slowloris": 4565,
+    "DoS Slowhttptest": 4270
+   }
+  },
+  {
+   "family": "rf",
+   "trial": 4,
+   "config": {
+    "n_estimators": 200,
+    "max_depth": 24,
+    "min_samples_leaf": 1,
+    "max_features": 0.3,
+    "class_weight": "none"
+   },
+   "val_macro_f1": 0.9914349420370678,
+   "hard_score": 0.9352365975279472,
+   "hard_folds": {
+    "FTP-Patator": 0.8333484700037008,
+    "DoS slowloris": 0.9875578481956593,
+    "DoS Slowhttptest": 0.9848034743844816
+   },
+   "held_flagged_any_threat": {
+    "FTP-Patator": 0.0020100502512562816,
+    "DoS slowloris": 0.6521358159912377,
+    "DoS Slowhttptest": 0.3358313817330211
+   },
+   "held_recall_own_class": {
+    "FTP-Patator": 0.0,
+    "DoS slowloris": 0.6521358159912377,
+    "DoS Slowhttptest": 0.33536299765807964
+   },
+   "held_n": {
+    "FTP-Patator": 4975,
+    "DoS slowloris": 4565,
+    "DoS Slowhttptest": 4270
+   }
+  },
+  {
+   "family": "rf",
+   "trial": 1,
+   "config": {
+    "n_estimators": 100,
+    "max_depth": null,
+    "min_samples_leaf": 1,
+    "max_features": 0.5,
+    "class_weight": "none"
+   },
+   "val_macro_f1": 0.9914075849421788,
+   "hard_score": 0.9349326764128234,
+   "hard_folds": {
+    "FTP-Patator": 0.8331198852046324,
+    "DoS slowloris": 0.987222980379437,
+    "DoS Slowhttptest": 0.9844551636544008
+   },
+   "held_flagged_any_threat": {
+    "FTP-Patator": 0.0026130653266331657,
+    "DoS slowloris": 0.6414019715224535,
+    "DoS Slowhttptest": 0.3325526932084309
+   },
+   "held_recall_own_class": {
+    "FTP-Patator": 0.0,
+    "DoS slowloris": 0.6411829134720701,
+    "DoS Slowhttptest": 0.33208430913348946
+   },
+   "held_n": {
+    "FTP-Patator": 4975,
+    "DoS slowloris": 4565,
+    "DoS Slowhttptest": 4270
+   }
+  },
+  {
+   "family": "xgb",
+   "trial": 4,
+   "config": {
+    "n_estimators": 100,
+    "learning_rate": 0.07939780128071058,
+    "max_depth": 6,
+    "subsample": 0.6,
+    "colsample_bytree": 0.5,
+    "min_child_weight": 1,
+    "reg_lambda": 1.0,
+    "class_weight": "none"
+   },
+   "val_macro_f1": 0.9912221686721526,
+   "hard_score": 0.9344842326442366,
+   "hard_folds": {
+    "FTP-Patator": 0.8328978027095486,
+    "DoS slowloris": 0.9886614664860665,
+    "DoS Slowhttptest": 0.9818934287370951
+   },
+   "held_flagged_any_threat": {
+    "FTP-Patator": 0.0,
+    "DoS slowloris": 0.8830230010952903,
+    "DoS Slowhttptest": 0.3044496487119438
+   },
+   "held_recall_own_class": {
+    "FTP-Patator": 0.0,
+    "DoS slowloris": 0.8830230010952903,
+    "DoS Slowhttptest": 0.30398126463700237
+   },
+   "held_n": {
+    "FTP-Patator": 4975,
+    "DoS slowloris": 4565,
+    "DoS Slowhttptest": 4270
+   }
+  },
+  {
+   "family": "xgb",
+   "trial": 3,
+   "config": {
+    "n_estimators": 300,
+    "learning_rate": 0.04495488337454064,
+    "max_depth": 8,
+    "subsample": 0.6,
+    "colsample_bytree": 1.0,
+    "min_child_weight": 1,
+    "reg_lambda": 5.0,
+    "class_weight": "none"
+   },
+   "val_macro_f1": 0.9902382794469601,
+   "hard_score": 0.9347949307007181,
+   "hard_folds": {
+    "FTP-Patator": 0.8303954216298651,
+    "DoS slowloris": 0.9910681909620852,
+    "DoS Slowhttptest": 0.9829211795102042
+   },
+   "held_flagged_any_threat": {
+    "FTP-Patator": 0.21708542713567838,
+    "DoS slowloris": 0.9960569550930997,
+    "DoS Slowhttptest": 0.33138173302107726
+   },
+   "held_recall_own_class": {
+    "FTP-Patator": 0.00864321608040201,
+    "DoS slowloris": 0.9956188389923329,
+    "DoS Slowhttptest": 0.33091334894613583
+   },
+   "held_n": {
+    "FTP-Patator": 4975,
+    "DoS slowloris": 4565,
+    "DoS Slowhttptest": 4270
+   }
+  },
+  {
+   "family": "xgb",
+   "trial": 2,
+   "config": {
+    "n_estimators": 300,
+    "learning_rate": 0.19632463958447474,
+    "max_depth": 8,
+    "subsample": 0.6,
+    "colsample_bytree": 0.8,
+    "min_child_weight": 10,
+    "reg_lambda": 5.0,
+    "class_weight": "sqrt"
+   },
+   "val_macro_f1": 0.985228212038397,
+   "hard_score": 0.9294482802415308,
+   "hard_folds": {
+    "FTP-Patator": 0.8542653245608112,
+    "DoS slowloris": 0.9689317232183748,
+    "DoS Slowhttptest": 0.9651477929454068
+   },
+   "held_flagged_any_threat": {
+    "FTP-Patator": 0.14552763819095477,
+    "DoS slowloris": 0.9964950711938664,
+    "DoS Slowhttptest": 0.32927400468384077
+   },
+   "held_recall_own_class": {
+    "FTP-Patator": 0.1421105527638191,
+    "DoS slowloris": 0.9958378970427163,
+    "DoS Slowhttptest": 0.32857142857142857
+   },
+   "held_n": {
+    "FTP-Patator": 4975,
+    "DoS slowloris": 4565,
+    "DoS Slowhttptest": 4270
+   }
+  },
+  {
+   "family": "lgbm",
+   "trial": 3,
+   "config": {
+    "n_estimators": 300,
+    "learning_rate": 0.04495488337454064,
+    "num_leaves": 63,
+    "min_child_samples": 10,
+    "subsample": 1.0,
+    "colsample_bytree": 0.5,
+    "reg_lambda": 5.0,
+    "class_weight": "none"
+   },
+   "val_macro_f1": 0.991943753866394,
+   "hard_score": 0.9368554009382243,
+   "hard_folds": {
+    "FTP-Patator": 0.8349914163492291,
+    "DoS slowloris": 0.991467309852565,
+    "DoS Slowhttptest": 0.9841074766128786
+   },
+   "held_flagged_any_threat": {
+    "FTP-Patator": 0.008241206030150754,
+    "DoS slowloris": 0.9958378970427163,
+    "DoS Slowhttptest": 0.34168618266978923
+   },
+   "held_recall_own_class": {
+    "FTP-Patator": 0.00763819095477387,
+    "DoS slowloris": 0.9956188389923329,
+    "DoS Slowhttptest": 0.3412177985948478
+   },
+   "held_n": {
+    "FTP-Patator": 4975,
+    "DoS slowloris": 4565,
+    "DoS Slowhttptest": 4270
+   }
+  },
+  {
+   "family": "lgbm",
+   "trial": 4,
+   "config": {
+    "n_estimators": 100,
+    "learning_rate": 0.07939780128071058,
+    "num_leaves": 31,
+    "min_child_samples": 10,
+    "subsample": 0.6,
+    "colsample_bytree": 0.5,
+    "reg_lambda": 0.0,
+    "class_weight": "none"
+   },
+   "val_macro_f1": 0.989995876941169,
+   "hard_score": 0.9303192268235377,
+   "hard_folds": {
+    "FTP-Patator": 0.8300902370714661,
+    "DoS slowloris": 0.9830180661680169,
+    "DoS Slowhttptest": 0.9778493772311302
+   },
+   "held_flagged_any_threat": {
+    "FTP-Patator": 0.004824120603015076,
+    "DoS slowloris": 0.9951807228915662,
+    "DoS Slowhttptest": 0.3370023419203747
+   },
+   "held_recall_own_class": {
+    "FTP-Patator": 0.004824120603015076,
+    "DoS slowloris": 0.9929901423877328,
+    "DoS Slowhttptest": 0.3365339578454333
+   },
+   "held_n": {
+    "FTP-Patator": 4975,
+    "DoS slowloris": 4565,
+    "DoS Slowhttptest": 4270
+   }
+  },
+  {
+   "family": "lgbm",
+   "trial": 7,
+   "config": {
+    "n_estimators": 300,
+    "learning_rate": 0.15798272293922455,
+    "num_leaves": 15,
+    "min_child_samples": 100,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "reg_lambda": 1.0,
+    "class_weight": "sqrt"
+   },
+   "val_macro_f1": 0.9853793926324279,
+   "hard_score": 0.9164731657808268,
+   "hard_folds": {
+    "FTP-Patator": 0.8220029024484949,
+    "DoS slowloris": 0.9552048530047941,
+    "DoS Slowhttptest": 0.9722117418891918
+   },
+   "held_flagged_any_threat": {
+    "FTP-Patator": 0.01969849246231156,
+    "DoS slowloris": 0.9415115005476451,
+    "DoS Slowhttptest": 0.3440281030444965
+   },
+   "held_recall_own_class": {
+    "FTP-Patator": 0.01969849246231156,
+    "DoS slowloris": 0.9366922234392114,
+    "DoS Slowhttptest": 0.34355971896955506
+   },
+   "held_n": {
+    "FTP-Patator": 4975,
+    "DoS slowloris": 4565,
+    "DoS Slowhttptest": 4270
+   }
+  },
+  {
+   "family": "dl",
+   "trial": 5,
+   "config": {
+    "arch": "res",
+    "n_layers": 3,
+    "width": 256,
+    "dropout": 0.3,
+    "lr": 0.004737548695854572,
+    "weight_decay": 1e-05,
+    "batch_size": 2048,
+    "epochs": 30,
+    "class_weight": "sqrt"
+   },
+   "val_macro_f1": 0.9713568655549398,
+   "hard_score": 0.9285985211435053,
+   "hard_folds": {
+    "FTP-Patator": 0.8845916465114826,
+    "DoS slowloris": 0.9639759059723696,
+    "DoS Slowhttptest": 0.9372280109466639
+   },
+   "held_flagged_any_threat": {
+    "FTP-Patator": 0.4410050251256281,
+    "DoS slowloris": 0.7066812705366923,
+    "DoS Slowhttptest": 0.3224824355971897
+   },
+   "held_recall_own_class": {
+    "FTP-Patator": 0.4402010050251256,
+    "DoS slowloris": 0.7058050383351588,
+    "DoS Slowhttptest": 0.32201405152224827
+   },
+   "held_n": {
+    "FTP-Patator": 4975,
+    "DoS slowloris": 4565,
+    "DoS Slowhttptest": 4270
+   }
+  },
+  {
+   "family": "dl",
+   "trial": 3,
+   "config": {
+    "arch": "res",
+    "n_layers": 2,
+    "width": 128,
+    "dropout": 0.3,
+    "lr": 0.0013762742034656482,
+    "weight_decay": 0.0,
+    "batch_size": 512,
+    "epochs": 20,
+    "class_weight": "sqrt"
+   },
+   "val_macro_f1": 0.9695856842195549,
+   "hard_score": 0.919527355796847,
+   "hard_folds": {
+    "FTP-Patator": 0.8647207824828305,
+    "DoS slowloris": 0.9617229948553849,
+    "DoS Slowhttptest": 0.9321382900523254
+   },
+   "held_flagged_any_threat": {
+    "FTP-Patator": 0.31959798994974875,
+    "DoS slowloris": 0.7066812705366923,
+    "DoS Slowhttptest": 0.3299765807962529
+   },
+   "held_recall_own_class": {
+    "FTP-Patator": 0.318391959798995,
+    "DoS slowloris": 0.7053669222343921,
+    "DoS Slowhttptest": 0.3288056206088993
+   },
+   "held_n": {
+    "FTP-Patator": 4975,
+    "DoS slowloris": 4565,
+    "DoS Slowhttptest": 4270
+   }
+  },
+  {
+   "family": "dl",
+   "trial": 7,
+   "config": {
+    "arch": "mlp",
+    "n_layers": 2,
+    "width": 256,
+    "dropout": 0.1,
+    "lr": 0.0036638767247688738,
+    "weight_decay": 0.0,
+    "batch_size": 2048,
+    "epochs": 20,
+    "class_weight": "sqrt"
+   },
+   "val_macro_f1": 0.9350026228680036,
+   "hard_score": 0.9405280955822137,
+   "hard_folds": {
+    "FTP-Patator": 0.9593646699756612,
+    "DoS slowloris": 0.9323191562201458,
+    "DoS Slowhttptest": 0.9299004605508341
+   },
+   "held_flagged_any_threat": {
+    "FTP-Patator": 0.9467336683417086,
+    "DoS slowloris": 0.7036144578313253,
+    "DoS Slowhttptest": 0.3299765807962529
+   },
+   "held_recall_own_class": {
+    "FTP-Patator": 0.9459296482412061,
+    "DoS slowloris": 0.7018619934282585,
+    "DoS Slowhttptest": 0.32833723653395785
+   },
+   "held_n": {
+    "FTP-Patator": 4975,
+    "DoS slowloris": 4565,
+    "DoS Slowhttptest": 4270
+   }
+  }
+ ],
+ "chosen_per_family": {
+  "lr": {
+   "family": "lr",
+   "trial": 3,
+   "val_macro_f1": 0.8851068607858344,
+   "hard_score": 0.8053190534307891,
+   "hard_folds": {
+    "FTP-Patator": 0.7503164359720931,
+    "DoS slowloris": 0.7951130339065282,
+    "DoS Slowhttptest": 0.8705276904137463
+   },
+   "held_flagged_any_threat": {
+    "FTP-Patator": 0.005025125628140704,
+    "DoS slowloris": 0.9226725082146768,
+    "DoS Slowhttptest": 0.9177985948477752
+   },
+   "held_recall_own_class": {
+    "FTP-Patator": 0.005025125628140704,
+    "DoS slowloris": 0.5759036144578313,
+    "DoS Slowhttptest": 0.9177985948477752
+   },
+   "held_n": {
+    "FTP-Patator": 4975,
+    "DoS slowloris": 4565,
+    "DoS Slowhttptest": 4270
+   },
+   "config": {
+    "C": 36.6250213382775,
+    "class_weight": "none"
+   }
+  },
+  "rf": {
+   "family": "rf",
+   "trial": 7,
+   "val_macro_f1": 0.9922843440793263,
+   "hard_score": 0.9346849315437562,
+   "hard_folds": {
+    "FTP-Patator": 0.8328100765125408,
+    "DoS slowloris": 0.9876649518012938,
+    "DoS Slowhttptest": 0.9835797663174342
+   },
+   "held_flagged_any_threat": {
+    "FTP-Patator": 0.00020100502512562814,
+    "DoS slowloris": 0.6451259583789705,
+    "DoS Slowhttptest": 0.2882903981264637
+   },
+   "held_recall_own_class": {
+    "FTP-Patator": 0.0,
+    "DoS slowloris": 0.6449069003285871,
+    "DoS Slowhttptest": 0.28782201405152225
+   },
+   "held_n": {
+    "FTP-Patator": 4975,
+    "DoS slowloris": 4565,
+    "DoS Slowhttptest": 4270
+   },
+   "config": {
+    "n_estimators": 100,
+    "max_depth": null,
+    "min_samples_leaf": 2,
+    "max_features": 0.3,
+    "class_weight": "sqrt"
+   }
+  },
+  "xgb": {
+   "family": "xgb",
+   "trial": 4,
+   "val_macro_f1": 0.9912221686721526,
+   "hard_score": 0.9344842326442366,
+   "hard_folds": {
+    "FTP-Patator": 0.8328978027095486,
+    "DoS slowloris": 0.9886614664860665,
+    "DoS Slowhttptest": 0.9818934287370951
+   },
+   "held_flagged_any_threat": {
+    "FTP-Patator": 0.0,
+    "DoS slowloris": 0.8830230010952903,
+    "DoS Slowhttptest": 0.3044496487119438
+   },
+   "held_recall_own_class": {
+    "FTP-Patator": 0.0,
+    "DoS slowloris": 0.8830230010952903,
+    "DoS Slowhttptest": 0.30398126463700237
+   },
+   "held_n": {
+    "FTP-Patator": 4975,
+    "DoS slowloris": 4565,
+    "DoS Slowhttptest": 4270
+   },
+   "config": {
+    "n_estimators": 100,
+    "learning_rate": 0.07939780128071058,
+    "max_depth": 6,
+    "subsample": 0.6,
+    "colsample_bytree": 0.5,
+    "min_child_weight": 1,
+    "reg_lambda": 1.0,
+    "class_weight": "none"
+   }
+  },
+  "lgbm": {
+   "family": "lgbm",
+   "trial": 3,
+   "val_macro_f1": 0.991943753866394,
+   "hard_score": 0.9368554009382243,
+   "hard_folds": {
+    "FTP-Patator": 0.8349914163492291,
+    "DoS slowloris": 0.991467309852565,
+    "DoS Slowhttptest": 0.9841074766128786
+   },
+   "held_flagged_any_threat": {
+    "FTP-Patator": 0.008241206030150754,
+    "DoS slowloris": 0.9958378970427163,
+    "DoS Slowhttptest": 0.34168618266978923
+   },
+   "held_recall_own_class": {
+    "FTP-Patator": 0.00763819095477387,
+    "DoS slowloris": 0.9956188389923329,
+    "DoS Slowhttptest": 0.3412177985948478
+   },
+   "held_n": {
+    "FTP-Patator": 4975,
+    "DoS slowloris": 4565,
+    "DoS Slowhttptest": 4270
+   },
+   "config": {
+    "n_estimators": 300,
+    "learning_rate": 0.04495488337454064,
+    "num_leaves": 63,
+    "min_child_samples": 10,
+    "subsample": 1.0,
+    "colsample_bytree": 0.5,
+    "reg_lambda": 5.0,
+    "class_weight": "none"
+   }
+  },
+  "dl": {
+   "family": "dl",
+   "trial": 7,
+   "val_macro_f1": 0.9350026228680036,
+   "hard_score": 0.9405280955822137,
+   "hard_folds": {
+    "FTP-Patator": 0.9593646699756612,
+    "DoS slowloris": 0.9323191562201458,
+    "DoS Slowhttptest": 0.9299004605508341
+   },
+   "held_flagged_any_threat": {
+    "FTP-Patator": 0.9467336683417086,
+    "DoS slowloris": 0.7036144578313253,
+    "DoS Slowhttptest": 0.3299765807962529
+   },
+   "held_recall_own_class": {
+    "FTP-Patator": 0.9459296482412061,
+    "DoS slowloris": 0.7018619934282585,
+    "DoS Slowhttptest": 0.32833723653395785
+   },
+   "held_n": {
+    "FTP-Patator": 4975,
+    "DoS slowloris": 4565,
+    "DoS Slowhttptest": 4270
+   },
+   "config": {
+    "arch": "mlp",
+    "n_layers": 2,
+    "width": 256,
+    "dropout": 0.1,
+    "lr": 0.0036638767247688738,
+    "weight_decay": 0.0,
+    "batch_size": 2048,
+    "epochs": 20,
+    "class_weight": "sqrt"
+   }
+  }
+ },
+ "configs": {
+  "lr": {
+   "C": 36.6250213382775,
+   "class_weight": "none"
+  },
+  "rf": {
+   "n_estimators": 100,
+   "max_depth": null,
+   "min_samples_leaf": 2,
+   "max_features": 0.3,
+   "class_weight": "sqrt"
+  },
+  "xgb": {
+   "n_estimators": 100,
+   "learning_rate": 0.07939780128071058,
+   "max_depth": 6,
+   "subsample": 0.6,
+   "colsample_bytree": 0.5,
+   "min_child_weight": 1,
+   "reg_lambda": 1.0,
+   "class_weight": "none"
+  },
+  "lgbm": {
+   "n_estimators": 300,
+   "learning_rate": 0.04495488337454064,
+   "num_leaves": 63,
+   "min_child_samples": 10,
+   "subsample": 1.0,
+   "colsample_bytree": 0.5,
+   "reg_lambda": 5.0,
+   "class_weight": "none"
+  },
+  "dl": {
+   "arch": "mlp",
+   "n_layers": 2,
+   "width": 256,
+   "dropout": 0.1,
+   "lr": 0.0036638767247688738,
+   "weight_decay": 0.0,
+   "batch_size": 2048,
+   "epochs": 20,
+   "class_weight": "sqrt"
+  }
+ },
+ "best_overall": "dl",
+ "best_overall_by_hard_score": "dl",
+ "best_overall_by_in_distribution_val": "rf",
+ "rankings_disagree": true,
+ "best_treeshap_compatible": "xgb"
+}

@@ -3,6 +3,7 @@
 stages: tune | hardsel | select | final | report | hard | all
 """
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -25,7 +26,8 @@ def main(stages):
             sel = P.select_final()
             print(json.dumps({k: v for k, v in sel.items() if k not in ("candidates", "chosen_per_family", "configs")}, indent=1))
         elif st == "final":
-            P.stage_final(c, json.loads((P.RES / "selection.json").read_text()), log=lambda s: print(s, flush=True))
+            names = [n for n in os.environ.get("ASTRA_FINAL_NAMES", "").split(",") if n] or None
+            P.stage_final(c, json.loads((P.RES / "selection.json").read_text()), names=names, log=lambda s: print(s, flush=True))
         elif st == "report":
             P.report_final(c, json.loads((P.RES / "selection.json").read_text()))
         elif st == "hard":

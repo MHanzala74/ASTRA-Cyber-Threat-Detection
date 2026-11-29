@@ -40,3 +40,6 @@
 {"family": "dl", "trial": 3, "held": "FTP-Patator", "macro_f1": 0.8647207824828305, "held_n": 4975, "held_flagged_any_threat": 0.31959798994974875, "held_recall_own_class": 0.318391959798995, "fit_seconds": 44.9}
 {"family": "dl", "trial": 3, "held": "DoS slowloris", "macro_f1": 0.9617229948553849, "held_n": 4565, "held_flagged_any_threat": 0.7066812705366923, "held_recall_own_class": 0.7053669222343921, "fit_seconds": 46.1}
 {"family": "dl", "trial": 3, "held": "DoS Slowhttptest", "macro_f1": 0.9321382900523254, "held_n": 4270, "held_flagged_any_threat": 0.3299765807962529, "held_recall_own_class": 0.3288056206088993, "fit_seconds": 44.9}
+{"family": "dl", "trial": 7, "held": "FTP-Patator", "macro_f1": 0.9593646699756612, "held_n": 4975, "held_flagged_any_threat": 0.9467336683417086, "held_recall_own_class": 0.9459296482412061, "fit_seconds": 41.8}
+{"family": "dl", "trial": 7, "held": "DoS slowloris", "macro_f1": 0.9323191562201458, "held_n": 4565, "held_flagged_any_threat": 0.7036144578313253, "held_recall_own_class": 0.7018619934282585, "fit_seconds": 42.2}
+{"family": "dl", "trial": 7, "held": "DoS Slowhttptest", "macro_f1": 0.9299004605508341, "held_n": 4270, "held_flagged_any_threat": 0.3299765807962529, "held_recall_own_class": 0.32833723653395785, "fit_seconds": 42.6}
