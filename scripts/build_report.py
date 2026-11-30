@@ -19,7 +19,7 @@ def pc(x, ci_=None, d=1):
     return s + (f" [{100*ci_[0]:.{d}f}, {100*ci_[1]:.{d}f}]" if ci_ else "")
 
 w("# ASTRA honest evaluation — report\n")
-w("Branch `wip/honest-evaluation-v2` (research artifacts only; the API and `artifacts/` were not changed). Every number below is read from a file in `results/` produced by code in `src/astra_ml/` and `scripts/`; nothing is estimated by hand. Notebooks are listed as *not yet written* in `results/status.json` if that is still the case when you read this.\n")
+w("Branch `wip/honest-evaluation-v2` (research artifacts only; the API and `artifacts/` were not changed). Every number below is read from a file in `results/` produced by code in `src/astra_ml/` and `scripts/`; nothing is estimated by hand. The done / not-done list is in `results/status.json`.\n")
 
 w("## 1. Summary\n")
 fm = J("final_test_metrics.json")["models"]
@@ -165,7 +165,7 @@ for s_ in [
     "The DL conclusions hold only for one CPU, ≤600 s per trial, 8 trials; the 1D-CNN was never tuned. The independent pipeline's CNN+attention was not reproduced.",
     "Shipped artifacts: the three scikit-learn pickles in `artifacts/` were written by scikit-learn 1.8.0 although `requirements.txt` pins 1.5.2 (loading works with warnings). `app/explain.py` is coupled to XGBoost TreeSHAP, so only XGBoost models are drop-in explainable; `THREAT_LABELS` in the API lists six classes while the shipped label encoder has five. DL/CNN weights (NumPy `.npz`) would need a new inference path in the API; nothing in the API was changed and the API tests were not run (a minimal load check of every exported model is in `results/export_load_check.json`).",
     "Exported models: `models/astra_v2/README.md` (sha256 of every file, hyper-parameters, regeneration script).",
-    "Not done / not claimed: no novelty claim; the API test suite with `ARTIFACTS_DIR` was deliberately not run; the numbered notebooks are written after this report.",
+    "Not done / not claimed: no novelty claim; the API test suite with `ARTIFACTS_DIR` was deliberately not run; the six numbered notebooks in `notebooks/honest_eval/` only display and plot the committed `results/` files (`RERUN = False` by default); recomputing a stage takes hours on one CPU (stage runner: `scripts/run_stage.py`, model regeneration: `scripts/regenerate_models.sh`).",
 ]: w(f"- {s_}")
 Path(__file__).resolve().parents[1].joinpath("docs/REPORT.md").write_text("\n".join(out) + "\n")
 print("written", len(out), "lines")
