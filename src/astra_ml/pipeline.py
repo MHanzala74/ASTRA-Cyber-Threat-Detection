@@ -681,7 +681,8 @@ def export_models_v2(c, sel, out_dir=None, log=print) -> dict:
     ftr = S.capped_subsample(c.y, c.sp["dev"], CAP_FINAL, 1)
     specs = final_specs(sel, c)
     joblib.dump(sc, out / "scaler.pkl")
-    import shutil; shutil.copy(REPO / "artifacts" / "label_encoder.pkl", out / "label_encoder.pkl")
+    from sklearn.preprocessing import LabelEncoder   # fitted on the five class names under the pinned scikit-learn
+    joblib.dump(LabelEncoder().fit(CLS), out / "label_encoder.pkl")
     for src, dst in [("model_xgb_shipped_cfg.pkl", "xgb_shipped_cfg.pkl"), ("model_xgb.pkl", "xgb_tuned_4.pkl"),
                      ("model_rf.pkl", "rf_tuned_7.pkl"), ("model_lgbm.pkl", "lgbm_tuned.pkl")]:
         joblib.dump(joblib.load(WORK / src), out / dst, compress=3)

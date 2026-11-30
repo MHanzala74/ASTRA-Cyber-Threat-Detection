@@ -17,7 +17,7 @@ These files are **not** a replacement for `artifacts/` and the API was not chang
 - numpy: 2.1.3
 - deep learning: trained with jax 0.12.1 (CPU) in a separate venv; weights are plain NumPy arrays
 
-Tree models and the scaler were pickled with joblib under scikit-learn 1.5.2 / xgboost 2.1.1 (LightGBM 4.7.0 is not part of `requirements.txt`).
+All `.pkl` files were written with joblib under scikit-learn 1.5.2 / xgboost 2.1.1 (LightGBM 4.7.0 is not part of `requirements.txt`). **Correction:** an earlier commit shipped `label_encoder.pkl` as a byte copy of `artifacts/label_encoder.pkl`, which was pickled by scikit-learn 1.8.0 and raises `InconsistentVersionWarning` under 1.5.2; it was re-created from the five class names under scikit-learn 1.5.2 (new sha256 below). The DL/CNN `.npz` files contain no pickles.
 
 ## Input conventions
 
@@ -45,13 +45,14 @@ Tree models and the scaler were pickled with joblib under scikit-learn 1.5.2 / x
 |---|---|---|
 | cnn_weights.npz | 0.43 | `eecf6c19452f2cb7da2c70476a499026d706eb63db7dd4df5cc4f6cedc9b4094` |
 | dl7_weights.npz | 0.34 | `b3882537993741ffd16adb0e59073e9e828b91833bd1fa420a9b8f4864706a72` |
-| label_encoder.pkl | 0.0 | `7a5fed0ea5eaa6ed18825f13c68cab1ff110c1fbf41ef6ec9c7992b2766ec879` |
+| label_encoder.pkl | 0.0 | `794ca95212551b736447bc81890be91d3e35868fb0e92b5d0795528448375cbb` |
 | lgbm_tuned.pkl | 3.88 | `8bd2c34673a7c6b269558171ab5b6b2da3b6fc1757e587d857cc8b1d97c1e8b0` |
 | rf_shipped_cfg.pkl | 3.68 | `e5e57bcc6ffd431f4a92fa3eaa58c9f7cdf5bad3a7f6c4d66d45a36891253541` |
 | rf_tuned_7.pkl | 2.81 | `5cf244fb267c3d82811b946892246ce55ead8e585269ab6d00985b8d01619c4b` |
 | scaler.pkl | 0.0 | `4731308b142e78bb3f4f1ac4d3a65ac368f9471559f91811ba16a737c8cc3edf` |
 | xgb_shipped_cfg.pkl | 0.4 | `ab5ca0124339ab696cec538f3772eae4f57f6a3541a9fc7ecdd46fe708fb375b` |
 | xgb_tuned_4.pkl | 0.42 | `df482ead08587ecb031e127b279f42706ab260e91cba9701c1e180cd8001f9cb` |
+| metadata.json | 0.004 | `a87b9f970cc4990c227b15d5ce4e5bf880b837e32b11c08c84cfcbb2aaa405a3` |
 
 All files are far below the GitHub limit (largest ≈ 3.9 MB), so no release asset is needed.
 

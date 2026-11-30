@@ -20,6 +20,8 @@ data/
 
 
 *.npz
+# exported DL/CNN weights are small and must be tracked
+!models/astra_v2/*.npz
 
 
 # Distribution / packaging
