@@ -1,0 +1,240 @@
+{
+ "n_rows": 20000,
+ "method": "xgboost pred_contribs (exact TreeSHAP), mean |phi| over rows of the true class",
+ "per_class": {
+  "benign": {
+   "rows": 16847,
+   "top10": [
+    {
+     "feature": "Init_Win_bytes_backward",
+     "mean_abs_shap": 0.4205678105354309
+    },
+    {
+     "feature": "Bwd_Packet_Length_Max",
+     "mean_abs_shap": 0.2985858917236328
+    },
+    {
+     "feature": "Bwd_Packet_Length_Min",
+     "mean_abs_shap": 0.28997525572776794
+    },
+    {
+     "feature": "Init_Win_bytes_forward",
+     "mean_abs_shap": 0.27681127190589905
+    },
+    {
+     "feature": "Packet_Length_Variance",
+     "mean_abs_shap": 0.25276079773902893
+    },
+    {
+     "feature": "Fwd_Packet_Length_Max",
+     "mean_abs_shap": 0.2366066873073578
+    },
+    {
+     "feature": "Packet_Length_Mean",
+     "mean_abs_shap": 0.131841242313385
+    },
+    {
+     "feature": "Max_Packet_Length",
+     "mean_abs_shap": 0.12630586326122284
+    },
+    {
+     "feature": "Bwd_Packets/s",
+     "mean_abs_shap": 0.10741255432367325
+    },
+    {
+     "feature": "PSH_Flag_Count",
+     "mean_abs_shap": 0.09496799111366272
+    }
+   ]
+  },
+  "bruteforce": {
+   "rows": 74,
+   "top10": [
+    {
+     "feature": "Bwd_Header_Length",
+     "mean_abs_shap": 1.5772173404693604
+    },
+    {
+     "feature": "Packet_Length_Mean",
+     "mean_abs_shap": 0.6784590482711792
+    },
+    {
+     "feature": "Packet_Length_Variance",
+     "mean_abs_shap": 0.6541980504989624
+    },
+    {
+     "feature": "Fwd_Header_Length",
+     "mean_abs_shap": 0.5628006458282471
+    },
+    {
+     "feature": "act_data_pkt_fwd",
+     "mean_abs_shap": 0.5580407381057739
+    },
+    {
+     "feature": "min_seg_size_forward",
+     "mean_abs_shap": 0.4778643548488617
+    },
+    {
+     "feature": "Max_Packet_Length",
+     "mean_abs_shap": 0.39816978573799133
+    },
+    {
+     "feature": "Fwd_PSH_Flags",
+     "mean_abs_shap": 0.3614240884780884
+    },
+    {
+     "feature": "Init_Win_bytes_forward",
+     "mean_abs_shap": 0.3589002192020416
+    },
+    {
+     "feature": "Bwd_Packets/s",
+     "mean_abs_shap": 0.309130996465683
+    }
+   ]
+  },
+  "ddos": {
+   "rows": 1144,
+   "top10": [
+    {
+     "feature": "Fwd_Packet_Length_Max",
+     "mean_abs_shap": 1.861484169960022
+    },
+    {
+     "feature": "Total_Length_of_Fwd_Packets",
+     "mean_abs_shap": 0.8871931433677673
+    },
+    {
+     "feature": "Fwd_Packet_Length_Mean",
+     "mean_abs_shap": 0.7332712411880493
+    },
+    {
+     "feature": "act_data_pkt_fwd",
+     "mean_abs_shap": 0.3782392144203186
+    },
+    {
+     "feature": "Packet_Length_Mean",
+     "mean_abs_shap": 0.2647283971309662
+    },
+    {
+     "feature": "Init_Win_bytes_forward",
+     "mean_abs_shap": 0.2608945071697235
+    },
+    {
+     "feature": "Init_Win_bytes_backward",
+     "mean_abs_shap": 0.15881668031215668
+    },
+    {
+     "feature": "Fwd_Header_Length",
+     "mean_abs_shap": 0.13187198340892792
+    },
+    {
+     "feature": "Bwd_Packet_Length_Max",
+     "mean_abs_shap": 0.11524698138237
+    },
+    {
+     "feature": "min_seg_size_forward",
+     "mean_abs_shap": 0.09758691489696503
+    }
+   ]
+  },
+  "dos": {
+   "rows": 1922,
+   "top10": [
+    {
+     "feature": "Init_Win_bytes_backward",
+     "mean_abs_shap": 1.6360275745391846
+    },
+    {
+     "feature": "Flow_IAT_Max",
+     "mean_abs_shap": 0.9590494632720947
+    },
+    {
+     "feature": "Fwd_IAT_Std",
+     "mean_abs_shap": 0.3186621069908142
+    },
+    {
+     "feature": "Init_Win_bytes_forward",
+     "mean_abs_shap": 0.17471911013126373
+    },
+    {
+     "feature": "Fwd_Packet_Length_Max",
+     "mean_abs_shap": 0.1629626601934433
+    },
+    {
+     "feature": "FIN_Flag_Count",
+     "mean_abs_shap": 0.1523805558681488
+    },
+    {
+     "feature": "Flow_Packets/s",
+     "mean_abs_shap": 0.130752295255661
+    },
+    {
+     "feature": "Bwd_Packet_Length_Max",
+     "mean_abs_shap": 0.12318144738674164
+    },
+    {
+     "feature": "Flow_IAT_Std",
+     "mean_abs_shap": 0.12099512666463852
+    },
+    {
+     "feature": "min_seg_size_forward",
+     "mean_abs_shap": 0.11655507236719131
+    }
+   ]
+  },
+  "portscan": {
+   "rows": 13,
+   "top10": [
+    {
+     "feature": "Packet_Length_Mean",
+     "mean_abs_shap": 1.5781548023223877
+    },
+    {
+     "feature": "Fwd_Packet_Length_Mean",
+     "mean_abs_shap": 0.9808290004730225
+    },
+    {
+     "feature": "Bwd_Packet_Length_Min",
+     "mean_abs_shap": 0.5435320734977722
+    },
+    {
+     "feature": "PSH_Flag_Count",
+     "mean_abs_shap": 0.5015621781349182
+    },
+    {
+     "feature": "Bwd_Packets/s",
+     "mean_abs_shap": 0.4853006601333618
+    },
+    {
+     "feature": "Init_Win_bytes_forward",
+     "mean_abs_shap": 0.4186530113220215
+    },
+    {
+     "feature": "Bwd_Header_Length",
+     "mean_abs_shap": 0.39178210496902466
+    },
+    {
+     "feature": "Total_Length_of_Fwd_Packets",
+     "mean_abs_shap": 0.35509252548217773
+    },
+    {
+     "feature": "Init_Win_bytes_backward",
+     "mean_abs_shap": 0.3466547727584839
+    },
+    {
+     "feature": "Fwd_Header_Length",
+     "mean_abs_shap": 0.3143676221370697
+    }
+   ]
+  }
+ },
+ "zero_importance_features": [
+  "RST_Flag_Count",
+  "Fwd_Avg_Bytes/Bulk",
+  "Fwd_Avg_Packets/Bulk",
+  "Fwd_Avg_Bulk_Rate",
+  "Bwd_Avg_Bytes/Bulk",
+  "Bwd_Avg_Packets/Bulk",
+  "Bwd_Avg_Bulk_Rate"
+ ]
+}

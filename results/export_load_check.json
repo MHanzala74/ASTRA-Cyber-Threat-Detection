@@ -1,0 +1,126 @@
+{
+ "class_order": [
+  "benign",
+  "bruteforce",
+  "ddos",
+  "dos",
+  "portscan"
+ ],
+ "class_order_ok": true,
+ "true_labels": [
+  "benign",
+  "bruteforce",
+  "ddos",
+  "dos",
+  "portscan"
+ ],
+ "models": {
+  "lgbm_tuned.pkl": {
+   "classes_attr": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "predicted": [
+    "benign",
+    "bruteforce",
+    "ddos",
+    "dos",
+    "portscan"
+   ],
+   "proba_rows_sum_to_1": true
+  },
+  "rf_shipped_cfg.pkl": {
+   "classes_attr": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "predicted": [
+    "benign",
+    "bruteforce",
+    "ddos",
+    "benign",
+    "portscan"
+   ],
+   "proba_rows_sum_to_1": true
+  },
+  "rf_tuned_7.pkl": {
+   "classes_attr": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "predicted": [
+    "benign",
+    "bruteforce",
+    "ddos",
+    "benign",
+    "portscan"
+   ],
+   "proba_rows_sum_to_1": true
+  },
+  "xgb_shipped_cfg.pkl": {
+   "classes_attr": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "predicted": [
+    "benign",
+    "bruteforce",
+    "ddos",
+    "dos",
+    "portscan"
+   ],
+   "proba_rows_sum_to_1": true
+  },
+  "xgb_tuned_4.pkl": {
+   "classes_attr": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "predicted": [
+    "benign",
+    "bruteforce",
+    "ddos",
+    "benign",
+    "portscan"
+   ],
+   "proba_rows_sum_to_1": true
+  },
+  "cnn_weights.npz": {
+   "arch": "cnn",
+   "predicted": [
+    "benign",
+    "bruteforce",
+    "ddos",
+    "dos",
+    "portscan"
+   ],
+   "max_abs_diff_vs_jax_on_2000_rows": 6.968586603872673e-07
+  },
+  "dl7_weights.npz": {
+   "arch": "mlp",
+   "predicted": [
+    "benign",
+    "bruteforce",
+    "ddos",
+    "dos",
+    "portscan"
+   ],
+   "max_abs_diff_vs_jax_on_2000_rows": 5.016183416417519e-07
+  }
+ }
+}

@@ -1,0 +1,77 @@
+{
+  "rows_raw": 2542141,
+  "raw_per_subtype": {
+    "BENIGN": 1984531,
+    "FTP-Patator": 7938,
+    "SSH-Patator": 5897,
+    "DDoS": 128027,
+    "DoS Hulk": 231073,
+    "DoS GoldenEye": 10293,
+    "DoS slowloris": 5796,
+    "DoS Slowhttptest": 5499,
+    "PortScan": 158930,
+    "Bot": 1966,
+    "Web Attack Brute Force": 1507,
+    "Web Attack XSS": 652,
+    "Web Attack Sql Injection": 21,
+    "Heartbleed": 11
+  },
+  "dropped_nan_inf_per_subtype": {
+    "BENIGN": 1570,
+    "FTP-Patator": 3,
+    "DDoS": 2,
+    "DoS Hulk": 949,
+    "PortScan": 126,
+    "Bot": 10
+  },
+  "conflicting_vectors": 129,
+  "conflict_rows_per_class": {
+    "benign": 158,
+    "bruteforce": 0,
+    "ddos": 2,
+    "dos": 4811,
+    "portscan": 950
+  },
+  "in_scope_rows_after_nan": {
+    "benign": 1982961,
+    "bruteforce": 13832,
+    "ddos": 128025,
+    "dos": 251712,
+    "portscan": 158804
+  },
+  "in_scope_rows_after_conflict_drop": {
+    "benign": 1982803,
+    "bruteforce": 13832,
+    "ddos": 128023,
+    "dos": 246901,
+    "portscan": 157854
+  },
+  "in_scope_rows_final": {
+    "benign": 1677285,
+    "bruteforce": 9150,
+    "ddos": 128012,
+    "dos": 193604,
+    "portscan": 1955
+  },
+  "in_scope_final_per_subtype": {
+    "BENIGN": 1677285,
+    "FTP-Patator": 5931,
+    "SSH-Patator": 3219,
+    "DDoS": 128012,
+    "DoS Hulk": 172722,
+    "DoS GoldenEye": 10282,
+    "DoS slowloris": 5372,
+    "DoS Slowhttptest": 5228,
+    "PortScan": 1955
+  },
+  "oos_rows_final": {
+    "Bot": 1437,
+    "Web Attack Brute Force": 1470,
+    "Web Attack XSS": 652,
+    "Web Attack Sql Injection": 21,
+    "Heartbleed": 11
+  },
+  "oos_rows_identical_to_in_scope_vector": 29,
+  "rows_final_in_scope": 2010006,
+  "rows_final_oos": 3591
+}

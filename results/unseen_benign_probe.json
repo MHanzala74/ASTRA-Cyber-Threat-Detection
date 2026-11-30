@@ -1,0 +1,288 @@
+{
+ "n_probe_rows": 184874,
+ "n_probe_groups": 485,
+ "features_used": [
+  "Flow_Duration",
+  "Total_Fwd_Packets",
+  "Total_Length_of_Fwd_Packets",
+  "Fwd_Packet_Length_Max",
+  "Fwd_Packet_Length_Min",
+  "Fwd_Packet_Length_Mean",
+  "Bwd_Packet_Length_Max",
+  "Bwd_Packet_Length_Min",
+  "Flow_Bytes/s",
+  "Flow_Packets/s",
+  "Flow_IAT_Mean",
+  "Flow_IAT_Std",
+  "Flow_IAT_Max",
+  "Flow_IAT_Min",
+  "Fwd_IAT_Mean",
+  "Fwd_IAT_Std",
+  "Fwd_IAT_Min",
+  "Bwd_IAT_Total",
+  "Bwd_IAT_Mean",
+  "Bwd_IAT_Std",
+  "Bwd_IAT_Max",
+  "Bwd_IAT_Min",
+  "Fwd_Header_Length",
+  "Bwd_Header_Length",
+  "Bwd_Packets/s",
+  "Min_Packet_Length",
+  "Max_Packet_Length",
+  "Packet_Length_Mean",
+  "Packet_Length_Variance",
+  "FIN_Flag_Count",
+  "PSH_Flag_Count",
+  "ACK_Flag_Count",
+  "Init_Win_bytes_forward",
+  "Init_Win_bytes_backward",
+  "act_data_pkt_fwd",
+  "min_seg_size_forward",
+  "Active_Mean",
+  "Active_Max",
+  "Active_Min"
+ ],
+ "n_features": 39,
+ "models": {
+  "xgb": {
+   "family": "xgb",
+   "fit_seconds": 33.7,
+   "test_fold_macro_f1_39_features": 0.9954553838765555,
+   "test_fold_macro_f1_39_ci95": [
+    0.9876011618366503,
+    0.9989756471514593
+   ],
+   "fpr_control_test_fold_benign": {
+    "point": 0.0006845451447240079,
+    "lo": 0.0005648129129868813,
+    "hi": 0.0008124610619310276,
+    "n": 340372,
+    "groups": 766
+   },
+   "fpr_unseen_benign": {
+    "point": 0.0018823631229918755,
+    "lo": 0.0015352483768261858,
+    "hi": 0.002253854207089811,
+    "n": 184874,
+    "groups": 485
+   },
+   "unseen_benign_pred_counts": {
+    "benign": 184526,
+    "bruteforce": 7,
+    "ddos": 125,
+    "dos": 159,
+    "portscan": 57
+   }
+  },
+  "xgb_shipped_cfg": {
+   "family": "xgb",
+   "fit_seconds": 33.4,
+   "test_fold_macro_f1_39_features": 0.9954741131348609,
+   "test_fold_macro_f1_39_ci95": [
+    0.9875260527997975,
+    0.998999797996648
+   ],
+   "fpr_control_test_fold_benign": {
+    "point": 0.000520019273030684,
+    "lo": 0.0004233835467963221,
+    "hi": 0.0006216174273156065,
+    "n": 340372,
+    "groups": 766
+   },
+   "fpr_unseen_benign": {
+    "point": 0.001839090407520798,
+    "lo": 0.0014162937533082891,
+    "hi": 0.0023148158811814247,
+    "n": 184874,
+    "groups": 485
+   },
+   "unseen_benign_pred_counts": {
+    "benign": 184534,
+    "bruteforce": 4,
+    "ddos": 166,
+    "dos": 112,
+    "portscan": 58
+   }
+  },
+  "lgbm": {
+   "family": "lgbm",
+   "fit_seconds": 136.8,
+   "test_fold_macro_f1_39_features": 0.9950568300185729,
+   "test_fold_macro_f1_39_ci95": [
+    0.9849590669461153,
+    0.9989008713403876
+   ],
+   "fpr_control_test_fold_benign": {
+    "point": 0.000317299895408553,
+    "lo": 0.0002434039570096831,
+    "hi": 0.0004048606431925819,
+    "n": 340372,
+    "groups": 766
+   },
+   "fpr_unseen_benign": {
+    "point": 0.023881129850600948,
+    "lo": 0.01732960803493676,
+    "hi": 0.030928279974230973,
+    "n": 184874,
+    "groups": 485
+   },
+   "unseen_benign_pred_counts": {
+    "benign": 180459,
+    "bruteforce": 0,
+    "ddos": 48,
+    "dos": 74,
+    "portscan": 4293
+   }
+  },
+  "rf": {
+   "family": "rf",
+   "fit_seconds": 125.8,
+   "test_fold_macro_f1_39_features": 0.9890121165656893,
+   "test_fold_macro_f1_39_ci95": [
+    0.9716114544614449,
+    0.9971774781656105
+   ],
+   "fpr_control_test_fold_benign": {
+    "point": 0.0005758405509266332,
+    "lo": 0.00046716196356928524,
+    "hi": 0.0006979584222385895,
+    "n": 340372,
+    "groups": 766
+   },
+   "fpr_unseen_benign": {
+    "point": 0.028797992146002142,
+    "lo": 0.021234071493175095,
+    "hi": 0.03681040400846346,
+    "n": 184874,
+    "groups": 485
+   },
+   "unseen_benign_pred_counts": {
+    "benign": 179550,
+    "bruteforce": 12,
+    "ddos": 37,
+    "dos": 174,
+    "portscan": 5101
+   }
+  },
+  "rf_shipped_cfg": {
+   "family": "rf",
+   "fit_seconds": 70.3,
+   "test_fold_macro_f1_39_features": 0.9941523146578835,
+   "test_fold_macro_f1_39_ci95": [
+    0.9852949980780178,
+    0.9981442007650863
+   ],
+   "fpr_control_test_fold_benign": {
+    "point": 0.0006581034867732951,
+    "lo": 0.0005330415898741282,
+    "hi": 0.000796925721626935,
+    "n": 340372,
+    "groups": 766
+   },
+   "fpr_unseen_benign": {
+    "point": 0.028846673950907103,
+    "lo": 0.021293099070864584,
+    "hi": 0.03694595809985569,
+    "n": 184874,
+    "groups": 485
+   },
+   "unseen_benign_pred_counts": {
+    "benign": 179541,
+    "bruteforce": 4,
+    "ddos": 42,
+    "dos": 186,
+    "portscan": 5101
+   }
+  },
+  "lr": {
+   "family": "lr",
+   "fit_seconds": 41.1,
+   "test_fold_macro_f1_39_features": 0.9417264979077185,
+   "test_fold_macro_f1_39_ci95": [
+    0.881343685229559,
+    0.95734657689714
+   ],
+   "fpr_control_test_fold_benign": {
+    "point": 0.012609732880495458,
+    "lo": 0.011686976760884201,
+    "hi": 0.013541354689662994,
+    "n": 340372,
+    "groups": 766
+   },
+   "fpr_unseen_benign": {
+    "point": 0.047632441554788664,
+    "lo": 0.0392901804066781,
+    "hi": 0.056324966941632866,
+    "n": 184874,
+    "groups": 485
+   },
+   "unseen_benign_pred_counts": {
+    "benign": 176068,
+    "bruteforce": 107,
+    "ddos": 224,
+    "dos": 3254,
+    "portscan": 5221
+   }
+  },
+  "dl": {
+   "family": "dl",
+   "fit_seconds": 131.0,
+   "test_fold_macro_f1_39_features": 0.9740039690063338,
+   "test_fold_macro_f1_39_ci95": [
+    0.9405392208106296,
+    0.9822007676487773
+   ],
+   "fpr_control_test_fold_benign": {
+    "point": 0.004001504236541196,
+    "lo": 0.003435090340074116,
+    "hi": 0.0047822046003384655,
+    "n": 340372,
+    "groups": 766
+   },
+   "fpr_unseen_benign": {
+    "point": 0.033017081904432206,
+    "lo": 0.02543576321836438,
+    "hi": 0.04118722919528058,
+    "n": 184874,
+    "groups": 485
+   },
+   "unseen_benign_pred_counts": {
+    "benign": 178770,
+    "bruteforce": 226,
+    "ddos": 44,
+    "dos": 656,
+    "portscan": 5178
+   }
+  },
+  "dl_cnn": {
+   "family": "dl",
+   "fit_seconds": 103.4,
+   "test_fold_macro_f1_39_features": 0.9735049310646092,
+   "test_fold_macro_f1_39_ci95": [
+    0.9350424025358332,
+    0.9828871849916461
+   ],
+   "fpr_control_test_fold_benign": {
+    "point": 0.003716521923072403,
+    "lo": 0.003183791357036598,
+    "hi": 0.004486833660828204,
+    "n": 340372,
+    "groups": 766
+   },
+   "fpr_unseen_benign": {
+    "point": 0.03270876380670078,
+    "lo": 0.025093374036694042,
+    "hi": 0.04088080014859306,
+    "n": 184874,
+    "groups": 485
+   },
+   "unseen_benign_pred_counts": {
+    "benign": 178827,
+    "bruteforce": 42,
+    "ddos": 210,
+    "dos": 631,
+    "portscan": 5164
+   }
+  }
+ }
+}

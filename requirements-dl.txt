@@ -1,0 +1,5 @@
+# Separate environment for the JAX deep-learning models (needs a newer numpy than the API pin).
+# The trained networks are exported to .npz and run in plain NumPy inside the pinned API environment.
+jax==0.12.1
+jaxlib==0.12.1
+numpy>=2.5
