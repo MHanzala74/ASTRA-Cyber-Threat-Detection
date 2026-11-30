@@ -9,10 +9,10 @@
  "class_order_ok": true,
  "true_labels": [
   "benign",
-  "benign",
-  "benign",
-  "benign",
-  "benign"
+  "bruteforce",
+  "ddos",
+  "dos",
+  "portscan"
  ],
  "models": {
   "lgbm_tuned.pkl": {
@@ -25,10 +25,10 @@
    ],
    "predicted": [
     "benign",
-    "benign",
-    "benign",
-    "benign",
-    "benign"
+    "bruteforce",
+    "ddos",
+    "dos",
+    "portscan"
    ],
    "proba_rows_sum_to_1": true
   },
@@ -42,10 +42,10 @@
    ],
    "predicted": [
     "benign",
+    "bruteforce",
+    "ddos",
     "benign",
-    "benign",
-    "benign",
-    "benign"
+    "portscan"
    ],
    "proba_rows_sum_to_1": true
   },
@@ -59,10 +59,10 @@
    ],
    "predicted": [
     "benign",
+    "bruteforce",
+    "ddos",
     "benign",
-    "benign",
-    "benign",
-    "benign"
+    "portscan"
    ],
    "proba_rows_sum_to_1": true
   },
@@ -76,10 +76,10 @@
    ],
    "predicted": [
     "benign",
-    "benign",
-    "benign",
-    "benign",
-    "benign"
+    "bruteforce",
+    "ddos",
+    "dos",
+    "portscan"
    ],
    "proba_rows_sum_to_1": true
   },
@@ -93,10 +93,10 @@
    ],
    "predicted": [
     "benign",
+    "bruteforce",
+    "ddos",
     "benign",
-    "benign",
-    "benign",
-    "benign"
+    "portscan"
    ],
    "proba_rows_sum_to_1": true
   },
@@ -104,10 +104,10 @@
    "arch": "cnn",
    "predicted": [
     "benign",
-    "benign",
-    "benign",
-    "benign",
-    "benign"
+    "bruteforce",
+    "ddos",
+    "dos",
+    "portscan"
    ],
    "max_abs_diff_vs_jax_on_2000_rows": 6.968586603872673e-07
   },
@@ -115,10 +115,10 @@
    "arch": "mlp",
    "predicted": [
     "benign",
-    "benign",
-    "benign",
-    "benign",
-    "benign"
+    "bruteforce",
+    "ddos",
+    "dos",
+    "portscan"
    ],
    "max_abs_diff_vs_jax_on_2000_rows": 5.016183416417519e-07
   }
