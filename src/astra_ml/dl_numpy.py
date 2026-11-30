@@ -21,8 +21,23 @@ def _ln(x, g, b):
     return (x - m) / np.sqrt(v + 1e-5) * g + b
 
 
+def _conv1d_same(h, W, b):
+    """h: (B, L, Cin), W: (k, Cin, Cout); stride 1, 'SAME' padding (odd k), matches jax.lax.conv_general_dilated."""
+    k = W.shape[0]
+    pad = (k - 1) // 2
+    hp = np.pad(h, ((0, 0), (pad, k - 1 - pad), (0, 0)))
+    n = h.shape[1]
+    return sum(hp[:, t:t + n, :] @ W[t] for t in range(k)) + b
+
+
 def forward(P: dict, cfg: dict, Z: np.ndarray) -> np.ndarray:
     L = cfg["n_layers"]
+    if cfg["arch"] == "cnn":
+        h = Z[:, :, None]
+        for i in range(L):
+            h = np.maximum(_conv1d_same(h, P[f"Wc{i}"], P[f"bc{i}"]), 0)
+        h = np.maximum(h.reshape(h.shape[0], -1) @ P["Wd"] + P["bd"], 0)
+        return h @ P["Wo"] + P["bo"]
     if cfg["arch"] == "mlp":
         h = Z
         for i in range(L):

@@ -56,7 +56,10 @@ def main(stages):
         elif st == "fpr":
             P.fpr_analysis_hard(); P.fpr_analysis_oos_unseen(c, json.loads((P.RES / "selection.json").read_text()))
         elif st == "export":
-            print(P.export_models(c, json.loads((P.RES / "selection.json").read_text())))
+            meta = P.export_models_v2(c, json.loads((P.RES / "selection.json").read_text()), log=lambda s: print(s, flush=True))
+            print({k: v["mb"] for k, v in meta["files"].items()})
+        elif st == "loadcheck":
+            print(json.dumps(P.load_check(), indent=1))
         elif st == "diag":
             P.ssh_golden_diagnostics(c, json.loads((P.RES / "selection.json").read_text()), log=lambda s: print(s, flush=True))
         elif st == "all":

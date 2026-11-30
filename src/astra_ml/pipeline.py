@@ -651,3 +651,77 @@ def export_models(c, sel, out_dir=None) -> dict:
     sizes = {f.name: round(f.stat().st_size / 1e6, 1) for f in out_dir.iterdir()}
     (RES / "export_sizes_mb.json").write_text(json.dumps(sizes, indent=1))
     return sizes
+
+
+# ------------------------------------------------------------------ export v2: every model of the comparison
+def _sha256(path):
+    import hashlib
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for blk in iter(lambda: f.read(1 << 20), b""):
+            h.update(blk)
+    return h.hexdigest()
+
+
+def _fit_dl_weights(Xtr, ytr, cfg, out_npz, check_X):
+    with tempfile.TemporaryDirectory(dir=WORK) as td:
+        td = Path(td)
+        np.savez(td / "d.npz", Xtr=Xtr, ytr=ytr, eval_check=check_X)
+        (td / "cfg.json").write_text(json.dumps(cfg))
+        subprocess.run([DL_PY, str(DL_SCRIPT), "fit", "--data", str(td / "d.npz"), "--config", str(td / "cfg.json"),
+                        "--out", str(out_npz), "--seed", "0"], check=True, stdout=subprocess.DEVNULL)
+
+
+def export_models_v2(c, sel, out_dir=None, log=print) -> dict:
+    """Write models/astra_v2/: all models of the final comparison (same training rows and seeds as stage_final)."""
+    import sklearn, xgboost, lightgbm
+    out = Path(out_dir or REPO / "models" / "astra_v2"); out.mkdir(parents=True, exist_ok=True)
+    Xs, _, sc = scaled_features(c)
+    ftr = S.capped_subsample(c.y, c.sp["dev"], CAP_FINAL, 1)
+    specs = final_specs(sel, c)
+    joblib.dump(sc, out / "scaler.pkl")
+    import shutil; shutil.copy(REPO / "artifacts" / "label_encoder.pkl", out / "label_encoder.pkl")
+    for src, dst in [("model_xgb_shipped_cfg.pkl", "xgb_shipped_cfg.pkl"), ("model_xgb.pkl", "xgb_tuned_4.pkl"),
+                     ("model_rf.pkl", "rf_tuned_7.pkl"), ("model_lgbm.pkl", "lgbm_tuned.pkl")]:
+        joblib.dump(joblib.load(WORK / src), out / dst, compress=3)
+    if not (out / "rf_shipped_cfg.pkl").exists():
+        fam, cfg = specs["rf_shipped_cfg"]
+        m, secs = MD.fit(fam, cfg, np.ascontiguousarray(Xs[ftr]), c.y[ftr], 0)
+        joblib.dump(m, out / "rf_shipped_cfg.pkl", compress=3); log(f"refit rf_shipped_cfg {secs:.0f}s")
+    chk = np.ascontiguousarray(c.X[c.sp["test"][:2000]])
+    for name, dst in [("dl", "dl7_weights.npz"), ("dl_cnn", "cnn_weights.npz")]:
+        if not (out / dst).exists():
+            _fit_dl_weights(np.ascontiguousarray(c.X[ftr]), c.y[ftr], specs[name][1], out / dst, chk); log(f"refit {name}")
+    cnt = np.bincount(c.y[ftr], minlength=5).tolist()
+    files = {f.name: {"mb": round(f.stat().st_size / 1e6, 2), "sha256": _sha256(f)} for f in sorted(out.iterdir()) if f.suffix in (".pkl", ".npz")}
+    meta = {"libraries": {"scikit-learn": sklearn.__version__, "xgboost": xgboost.__version__, "lightgbm": lightgbm.__version__, "numpy": np.__version__,
+                          "deep learning": "trained with jax 0.12.1 (CPU) in a separate venv; weights are plain NumPy arrays"},
+            "features": data.FEATURES, "classes": CLS, "final_training_rows": int(len(ftr)), "final_training_rows_per_class": dict(zip(CLS, cnt)),
+            "configs": {k: v[1] for k, v in specs.items() if k in ("xgb", "rf", "lgbm", "dl", "dl_cnn", "rf_shipped_cfg", "xgb_shipped_cfg")},
+            "files": files}
+    (out / "metadata.json").write_text(json.dumps(meta, indent=1))
+    return meta
+
+
+def load_check(out_dir=None, n=5) -> dict:
+    """Minimal check: every artifact loads, predicts a few rows and keeps the class order."""
+    from . import dl_numpy
+    out = Path(out_dir or REPO / "models" / "astra_v2")
+    le = joblib.load(out / "label_encoder.pkl"); sc = joblib.load(out / "scaler.pkl")
+    c = context(); idx = c.sp["test"][np.linspace(0, len(c.sp["test"]) - 1, n).astype(int)]
+    X = c.X[idx]; Xs = sc.transform(X); res = {"class_order": list(le.classes_), "class_order_ok": list(le.classes_) == CLS,
+                                                "true_labels": [CLS[i] for i in c.y[idx]], "models": {}}
+    for f in sorted(out.glob("*.pkl")):
+        if f.name in ("scaler.pkl", "label_encoder.pkl"):
+            continue
+        m = joblib.load(f); p = m.predict_proba(Xs)
+        res["models"][f.name] = {"classes_attr": [int(x) for x in m.classes_], "predicted": [CLS[i] for i in p.argmax(1)],
+                                 "proba_rows_sum_to_1": bool(np.allclose(p.sum(1), 1, atol=1e-4))}
+    for f in sorted(out.glob("*_weights.npz")):
+        z = np.load(f); mdl = dl_numpy.load(str(f)); p = dl_numpy.predict_proba(mdl, X)
+        jax_p = z["proba_check"][:0]  # placeholder (rows differ); equivalence checked on the 2000 stored rows below
+        pc = dl_numpy.predict_proba(mdl, c.X[c.sp["test"][:2000]])
+        res["models"][f.name] = {"arch": mdl["cfg"]["arch"], "predicted": [CLS[i] for i in p.argmax(1)],
+                                 "max_abs_diff_vs_jax_on_2000_rows": float(np.abs(pc - z["proba_check"]).max())}
+    (RES / "export_load_check.json").write_text(json.dumps(res, indent=1))
+    return res

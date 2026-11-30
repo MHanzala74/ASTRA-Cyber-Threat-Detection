@@ -1,6 +1,6 @@
 {
- "stage": "watcher",
- "written_utc": "2026-11-29T16:02:00Z",
+ "stage": "export_done",
+ "written_utc": "2026-11-30T04:49:28Z",
  "done": [
   "data cleaning + audit of the 7 files",
   "chunk-size sweep and leakage scenarios",
@@ -9,7 +9,7 @@
   "selection.json written (before any test-fold number)",
   "docs/compute_plan.md",
   "final fits + test-fold metrics with CIs (final_test_metrics.json)",
-  "hard protocols with CIs (24/18 model x protocol runs)",
+  "hard protocols with CIs (27/18 model x protocol runs)",
   "probes: out-of-scope flagging",
   "probes: unseen-day benign FPR",
   "probes: feature-group ablation",
