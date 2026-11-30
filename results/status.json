@@ -1,6 +1,6 @@
 {
- "stage": "export_done",
- "written_utc": "2026-11-30T04:49:28Z",
+ "stage": "watcher",
+ "written_utc": "2026-11-30T04:49:50Z",
  "done": [
   "data cleaning + audit of the 7 files",
   "chunk-size sweep and leakage scenarios",

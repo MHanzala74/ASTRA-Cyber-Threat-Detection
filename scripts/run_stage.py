@@ -58,6 +58,8 @@ def main(stages):
         elif st == "export":
             meta = P.export_models_v2(c, json.loads((P.RES / "selection.json").read_text()), log=lambda s: print(s, flush=True))
             print({k: v["mb"] for k, v in meta["files"].items()})
+        elif st == "unseen":
+            P.unseen_benign_probe(c, json.loads((P.RES / "selection.json").read_text()), os.environ.get("ASTRA_CLEANED_CSV", "/home/claude/data/cicids2017_cleaned.csv"), log=lambda s: print(s, flush=True))
         elif st == "loadcheck":
             print(json.dumps(P.load_check(), indent=1))
         elif st == "diag":

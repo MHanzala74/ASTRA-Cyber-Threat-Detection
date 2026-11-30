@@ -323,7 +323,8 @@ def unseen_benign_probe(c, sel, cleaned_csv, tags=None, log=print) -> dict:
     fi = [data.FEATURES.index(n) for n in cols]
     ftr = S.capped_subsample(c.y, c.sp["dev"], CAP_FINAL, 1)
     te = c.sp["test"]; yt, gt = c.y[te], c.chunk[te]
-    tags = tags or [("best_xgb", "xgb"), ("best_overall:" + sel["best_overall"], sel["best_overall"])]
+    names = [n for n in ("xgb", "xgb_shipped_cfg", "lgbm", "rf", "rf_shipped_cfg", "lr", "dl", "dl_cnn")]
+    tags = tags or [(n, n) for n in names]
     out = {"n_probe_rows": int(len(Xp)), "n_probe_groups": int(len(np.unique(gp))), "features_used": cols,
            "n_features": len(cols), "models": {}}
     seen = set()
@@ -331,8 +332,8 @@ def unseen_benign_probe(c, sel, cleaned_csv, tags=None, log=print) -> dict:
         if fam in seen:
             continue
         seen.add(fam)
-        cfg = final_specs(sel, c)[fam][1]
-        probs, secs, _ = fit_predict(fam, cfg, c.X[ftr][:, fi], c.y[ftr],
+        fam_name, cfg = final_specs(sel, c)[fam]
+        probs, secs, _ = fit_predict(fam_name, cfg, c.X[ftr][:, fi], c.y[ftr],
                                      {"test": c.X[te][:, fi], "probe": Xp}, seed=0)
         np.savez_compressed(WORK / f"unseen_scores_{fam}.npz", s_test=(1 - probs["test"][:, 0]).astype(np.float32), y_test=yt.astype(np.int8),
                             g_test=gt.astype(np.int32), s_probe=(1 - probs["probe"][:, 0]).astype(np.float32), g_probe=gp.astype(np.int32))
@@ -341,7 +342,7 @@ def unseen_benign_probe(c, sel, cleaned_csv, tags=None, log=print) -> dict:
         fpr_t = M.group_bootstrap_rate(pt[yt == 0] != 0, gt[yt == 0], 1000, 0)
         fpr_p = M.group_bootstrap_rate(pp != 0, gp, 1000, 0)
         out["models"][tag] = {
-            "family": fam, "fit_seconds": round(secs, 1),
+            "family": fam_name, "fit_seconds": round(secs, 1),
             "test_fold_macro_f1_39_features": M.metrics_from_cm(cm_g.sum(0))["macro_f1"],
             "test_fold_macro_f1_39_ci95": M.group_bootstrap(cm_g, 1000, 0)["macro_f1"],
             "fpr_control_test_fold_benign": {"point": fpr_t[0], "lo": fpr_t[1], "hi": fpr_t[2], "n": int((yt == 0).sum()), "groups": fpr_t[3]},
@@ -708,7 +709,7 @@ def load_check(out_dir=None, n=5) -> dict:
     from . import dl_numpy
     out = Path(out_dir or REPO / "models" / "astra_v2")
     le = joblib.load(out / "label_encoder.pkl"); sc = joblib.load(out / "scaler.pkl")
-    c = context(); idx = c.sp["test"][np.linspace(0, len(c.sp["test"]) - 1, n).astype(int)]
+    c = context(); te = c.sp["test"]; idx = np.array([te[np.flatnonzero(c.y[te] == k)[3]] for k in range(5)])  # one test row per class
     X = c.X[idx]; Xs = sc.transform(X); res = {"class_order": list(le.classes_), "class_order_ok": list(le.classes_) == CLS,
                                                 "true_labels": [CLS[i] for i in c.y[idx]], "models": {}}
     for f in sorted(out.glob("*.pkl")):
