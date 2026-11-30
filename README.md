@@ -8,7 +8,7 @@
 [![scikit-learn](https://img.shields.io/badge/scikit--learn-RandomForest-orange?logo=scikitlearn&logoColor=white)](https://scikit-learn.org)
 [![XGBoost](https://img.shields.io/badge/XGBoost-TreeSHAP-informational)](https://xgboost.ai)
 [![Solidity](https://img.shields.io/badge/Solidity-0.8.19-363636?logo=solidity&logoColor=white)](https://soliditylang.org)
-[![Tests](https://img.shields.io/badge/tests-42%20passed-brightgreen)](#testing)
+[![Tests](https://img.shields.io/badge/tests-48%20passed-brightgreen)](#testing)
 [![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 
 
@@ -22,15 +22,16 @@
 2. [Features](#features)
 3. [System Architecture](#system-architecture)
 4. [Audit Log Cost Evaluation](#audit-log-cost-evaluation)
-5. [Detected Threat Classes](#detected-threat-classes)
-6. [Installation](#installation)
-7. [Usage](#usage)
-8. [Configuration](#configuration)
-9. [Docker Deployment](#docker-deployment)
-10. [Testing](#testing)
-11. [Project Structure](#project-structure)
-12. [Limitations](#limitations)
-13. [License](#license)
+5. [Evaluation Study](#evaluation-study)
+6. [Detected Threat Classes](#detected-threat-classes)
+7. [Installation](#installation)
+8. [Usage](#usage)
+9. [Configuration](#configuration)
+10. [Docker Deployment](#docker-deployment)
+11. [Testing](#testing)
+12. [Project Structure](#project-structure)
+13. [Limitations](#limitations)
+14. [License](#license)
 
 ---
 
@@ -107,6 +108,82 @@ The savings come from storing one 32-byte root per batch instead of the full rec
 ```bash
 python scripts/evaluate.py --csv path/to/dataset.csv --name cic2018 --robustness
 ```
+
+## Evaluation Study
+
+A separate research study (merged in PR #2) re-evaluated the detection models on CIC-IDS-2017 with a leakage-aware protocol. It adds code, results, notebooks and exported models; **it does not change the API or `artifacts/`**, and the API does not use the new models.
+
+### What was done
+
+- **Data.** The raw `MachineLearningCVE` file with all 51 deployed features was cleaned: NaN/Inf rows dropped, exact duplicate feature vectors dropped, and 129 vectors with conflicting labels dropped. This leaves 2,010,006 flows (benign 1,677,285; bruteforce 9,150; ddos 128,012; dos 193,604; portscan 1,955). Bot, Web Attack and Heartbleed flows are kept only as an out-of-scope probe.
+- **Splits.** Flows are grouped into 500-row chunks of file order (no timestamps or IPs exist in this release) so that neighbouring flows never straddle train and test.
+- **Models.** Logistic regression, Random Forest, XGBoost, LightGBM, an MLP and (untuned) a 1D-CNN. Each tuned family got **8 random-search trials**; the compute differed a lot between families (see `docs/REPORT.md`), so the budgets are not equal. The DL search used a 600 s per-trial cap that was added after one trial stalled.
+- **Selection rule** (`docs/selection_rule.md`) was written and committed before any test-fold number existed.
+- **Harder protocols.** Leave-one-attack-sub-type-out and last-block hold-outs, with group-bootstrap confidence intervals, plus detection at a fixed benign false-alarm rate.
+
+### Results at a glance
+
+**Duplicates are the main source of optimism.** On the raw data, 20.8% of rows are exact duplicates and PortScan has only 1,955 distinct flows (from 158,930 raw rows).
+
+| Protocol (LightGBM) | Macro-F1 | Test rows with an exact twin in training |
+|---|---|---|
+| A: raw rows, random split | 0.9992 | 23.2% |
+| B: deduplicated, random split | 0.9930 | 0.0% |
+| C: deduplicated, 500-row chunks | 0.9951 | 0.0% |
+
+**In distribution, most models are indistinguishable.** Test fold: 403,000 flows in 806 chunks; models trained on 570,093 rows; single seed.
+
+| Model | Macro-F1 [95% CI] | Benign false-alarm rate |
+|---|---|---|
+| LightGBM (tuned) | 0.9954 [0.9838, 0.9989] | 0.03% |
+| XGBoost, shipped hyperparameters | 0.9951 [0.9865, 0.9987] | 0.05% |
+| XGBoost #4 (tuned) | 0.9949 [0.9861, 0.9989] | 0.07% |
+| RF + XGBoost fusion, shipped hyperparameters | 0.9947 [0.9861, 0.9984] | 0.09% |
+| Random Forest, shipped hyperparameters | 0.9936 [0.9837, 0.9979] | 0.06% |
+| RF + XGBoost fusion, tuned | 0.9883 [0.9699, 0.9974] | 0.08% |
+| Random Forest #7 (tuned) | 0.9882 [0.9696, 0.9974] | 0.05% |
+| 1D-CNN (untuned) | 0.9777 [0.9415, 0.9858] | 0.26% |
+| DL #7 (MLP, tuned) | 0.9740 [0.9308, 0.9827] | 0.34% |
+| Logistic regression | 0.9444 [0.8686, 0.9633] | 1.20% |
+
+Tuning gave no measurable in-distribution gain over the shipped XGBoost hyperparameters. PortScan has only 6 test chunks, so its intervals are very wide.
+
+**Harder protocols change the picture.** In-distribution scores say little about unseen attack variants:
+
+| Protocol (XGBoost #4, ~187k training rows) | Macro-F1 [95% CI] | Change vs standard |
+|---|---|---|
+| Standard chunk hold-out (in distribution) | 0.9946 [0.986, 0.998] | +0.0000 |
+| Leave out FTP-Patator (selection fold) | 0.8290 [0.814, 0.843] | -0.1655 |
+| Leave out SSH-Patator | 0.8617 [0.810, 0.885] | -0.1328 |
+| Leave out DoS Hulk | 0.7303 [0.700, 0.770] | -0.2642 |
+| Leave out DoS GoldenEye | 0.9834 [0.973, 0.987] | -0.0112 |
+| Leave out DoS slowloris (selection fold) | 0.9935 [0.980, 0.997] | -0.0010 |
+| Leave out DoS Slowhttptest (selection fold) | 0.9845 [0.966, 0.991] | -0.0101 |
+| Last 20% of each class (confounded: all GoldenEye unseen) | 0.8533 [0.814, 0.904] | -0.1413 |
+| Last 20% of each attack sub-type | 0.8739 [0.834, 0.930] | -0.1207 |
+
+### What to take from this
+
+- A random split of the raw data overstates performance mainly because of duplicated flows, not because of neighbouring-flow leakage after deduplication.
+- For XGBoost, removing a whole variant costs almost nothing for some variants (slowloris, GoldenEye, Slowhttptest) and a lot for others (Hulk, FTP-Patator, SSH-Patator); the MLP and CNN show different patterns (for example the MLP loses 0.114 macro-F1 without GoldenEye), and no model family was uniformly robust. At a matched false-alarm rate, all models also raised about 3.4-3.8% false alarms on benign traffic from a capture period absent from the training file.
+- The selection rule picked the MLP (best hard-fold score, `dl`), but its lead rests on one fold and it is worse in distribution. Preferring XGBoost (which the TreeSHAP explanations require) is a **post-hoc judgement made after seeing test numbers, not a selection result**.
+
+### Caveats
+
+Single seed everywhere (the bootstrap intervals exclude seed variance); the test fold is one 20% fold; chunking by file order is only a proxy for time; the 1D-CNN was not tuned; the DL conclusions hold only for one CPU, at most 600 s per trial and 8 trials; the shipped `artifacts/` were not evaluated under this protocol, so their results are not directly comparable. See `docs/REPORT.md` for the full list.
+
+### Where to find things
+
+| Path | Content |
+|---|---|
+| `docs/REPORT.md` | Full report (generated from `results/`) |
+| `docs/selection_rule.md`, `docs/compute_plan.md` | Selection rule and compute plan, written before the final fits |
+| `results/` | All metrics (`selection.json`, `final_test_metrics.json`, `hard_protocols.jsonl`, `matched_fpr_*.json`, ...) |
+| `notebooks/honest_eval/` | Six executed notebooks that display the results |
+| `src/astra_ml/`, `scripts/` | Cleaning, splits, metrics, tuning, JAX deep learning, stage runner |
+| `models/astra_v2/` | Exported models with sha256 of every file (see its README); **not used by the API** |
+
+Reproduction (hours of single-CPU compute): install `requirements-ml.txt` (and `requirements-dl.txt` in a separate environment for the JAX models), then run the stages with `python scripts/run_stage.py` (see `docs/compute_plan.md`). `scripts/regenerate_models.sh` rebuilds `models/astra_v2/` but has not been run end to end. `python scripts/verify_models_fresh_clone.py` checks the exported files against their hashes.
 
 ## Detected Threat Classes
 
@@ -245,11 +322,11 @@ docker compose down
 
 ```bash
 pip install -r requirements-dev.txt
-pytest -q
+pytest -q tests
 python scripts/benchmark_gas.py
 ```
 
-The 42 tests cover Merkle tree construction and proofs, verification of Python-generated proofs inside the Solidity contract, the faithfulness of the TreeSHAP explanations, the evaluation pipeline, and end-to-end API behaviour including tamper detection. They run against an in-memory EVM, so no external node is required. The evaluation-pipeline tests use synthetic data and check the code path, not detection accuracy.
+The 48 tests (42 for the API, Merkle and evaluation code, 6 for the evaluation-study helpers) cover Merkle tree construction and proofs, verification of Python-generated proofs inside the Solidity contract, the faithfulness of the TreeSHAP explanations, the evaluation pipeline, and end-to-end API behaviour including tamper detection, as well as the evaluation-study helpers (feature list and class order versus the API, the fusion rule, metrics against scikit-learn, grouped splits). Without `eth-tester` (installed by `requirements-dev.txt`) the two on-chain test modules are skipped. The root-level `test_blockchain.py` is a manual script that needs a running Ganache node, so run `pytest` on `tests`. The tests run against an in-memory EVM, so no external node is required. The evaluation-pipeline tests use synthetic data and check the code path, not detection accuracy.
 
 ## Project Structure
 
@@ -265,20 +342,26 @@ The 42 tests cover Merkle tree construction and proofs, verification of Python-g
 │   ├── event_logger.py         # per_record / merkle logging dispatcher
 │   ├── explain.py              # TreeSHAP explanations and hashing
 │   └── routers/                # health, predict, batch, blockchain
-├── artifacts/                  # Trained models, scaler, label encoder
+├── artifacts/                  # Trained models, scaler, label encoder (used by the API)
+├── models/astra_v2/            # Exported models of the evaluation study (not used by the API)
+├── src/astra_ml/               # Evaluation-study code: cleaning, splits, metrics, tuning, JAX DL
+├── results/                    # Metrics and figures of the evaluation study
+├── notebooks/                  # pipeline/, experiments/ (earlier work), honest_eval/ (evaluation study)
 ├── build/contracts/            # Compiled ABI and bytecode (solc 0.8.19)
 ├── ThreatLog.sol               # Per-record logging contract
 ├── MerkleAnchor.sol            # Merkle-root anchoring contract
 ├── scripts/
 │   ├── benchmark_gas.py        # Gas benchmark
-│   └── evaluate.py             # Cross-dataset and robustness evaluation
+│   ├── evaluate.py             # Cross-dataset and robustness evaluation
+│   └── run_stage.py, build_report.py, regenerate_models.sh, ...   # Evaluation-study stages and tooling
 ├── tests/                      # pytest suite
 ├── ui/astra_dashboard_1.html   # Browser dashboard
-├── docs/                       # Figures and benchmark results
+├── docs/                       # Figures, benchmark results, evaluation report (REPORT.md)
 ├── deploy_contract.py          # Contract deployment
 ├── startup.py                  # Server entry point
 ├── Dockerfile, docker-compose.yml
 ├── requirements.txt, requirements-dev.txt
+├── requirements-ml.txt, requirements-dl.txt   # Evaluation study (tree/sklearn env, separate JAX env)
 └── .env.example
 ```
 
@@ -290,6 +373,8 @@ The 42 tests cover Merkle tree construction and proofs, verification of Python-g
 - In Merkle mode, anchoring is delayed until a batch is sealed, and the off-chain journal must be backed up: the chain proves integrity but does not store the records.
 - Generalisation to other datasets has not been measured here; run `scripts/evaluate.py` on the target data.
 - The dashboard's "Blockchain Records" table reads only the per-record `ThreatLog` contract.
+- The evaluation study found that in-distribution scores are optimistic: performance drops for attack variants missing from training, and benign traffic from an unseen capture period raised about 3.4-3.8% false alarms at matched thresholds (see [Evaluation Study](#evaluation-study)). Treat reported accuracy accordingly.
+- The shipped models were not evaluated under the study's protocol, and the study's models in `models/astra_v2/` (including the MLP and 1D-CNN, which the API cannot run) are research artifacts that the API does not load.
 
 ## License
 
