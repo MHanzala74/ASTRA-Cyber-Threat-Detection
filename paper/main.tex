@@ -1,0 +1,129 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype,booktabs,graphicx,amsmath,url,cite,textcomp,array}
+% ---- anonymisation switch: default = ANONYMOUS (double-blind). Camera-ready: `make camera`
+\newif\ifanon
+\ifdefined\NONANON\anonfalse\else\anontrue\fi
+\input{generated/numbers.tex}
+\ifanon
+  \newcommand{\sysname}{the system}\newcommand{\Sysname}{The system}
+  \newcommand{\repoline}{[repository URL withheld for double-blind review]}
+\else
+  \newcommand{\sysname}{ASTRA}\newcommand{\Sysname}{ASTRA}
+  \newcommand{\repoline}{\url{https://github.com/MHanzala74/ASTRA-Cyber-Threat-Detection}}
+\fi
+\newcommand{\pc}{\%}
+\begin{document}
+\title{Beyond Interpolation: A Leakage-Aware Evaluation of\\ Flow-Based Network Intrusion Detection on CIC-IDS-2017}
+\ifanon
+\author{\IEEEauthorblockN{Anonymous Authors}\IEEEauthorblockA{Affiliation withheld for double-blind review}}
+\else
+\author{\IEEEauthorblockN{Muhammad Hanzala}\IEEEauthorblockA{Department of Computer Science\\Abdul Wali Khan University Mardan, Pakistan\\hanzalaqurreshi740@gmail.com}
+\and\IEEEauthorblockN{Muhammad Fawad$^{*}$}\IEEEauthorblockA{Ghulam Ishaq Khan Institute of Engineering\\Sciences and Technology (GIKI), Topi, Pakistan\\fawad.khan@giki.edu.pk\\$^{*}$Corresponding author}}
+\fi
+\maketitle
+
+\begin{abstract}
+Flow-based intrusion-detection results on CIC-IDS-2017 are often reported as near-perfect. We re-evaluate six model families on \nFinalRows\ cleaned flows under a leakage-aware protocol: exact-duplicate and conflicting-label removal, chunk-grouped splits, leave-one-attack-variant-out and block hold-outs, group-bootstrap intervals, and detection at matched false-alarm rates. Removing duplicates lowers LightGBM macro-F1 from \leakAMacro\ to \leakBMacro; the four best models score \idTopLo--\idTopHi\ with overlapping intervals. Withholding one attack variant from training costs XGBoost up to \dXgbHulk\ macro-F1 (DoS Hulk) while other variants cost almost nothing, and an MLP chosen by a selection rule fixed before test evaluation detects only \flMlpGolden\pc\ of held-out DoS GoldenEye flows against \flXgbGolden\pc\ for XGBoost. Benign flows from an apparently unseen capture period raise \unseenHalfLo--\unseenHalfHi\pc\ false alarms at an operating point calibrated to 0.5\pc\ in distribution. A short system section reports TreeSHAP explanations and Merkle-anchored audit records with measured gas cost. All results are single-seed; caveats are stated in Section~VII.
+\end{abstract}
+\begin{IEEEkeywords}
+intrusion detection, CIC-IDS-2017, data leakage, evaluation, TreeSHAP, audit trail
+\end{IEEEkeywords}
+
+\section{Introduction}
+Machine-learning intrusion detectors are routinely reported with macro-F1 above 0.99 on CIC-IDS-2017 \cite{sharafaldin2018}. Such numbers invite two questions: how much comes from duplicated or mislabelled flows, and how much from random splits that put near-identical flows on both sides? Prior work documents errors in the dataset \cite{engelen2021,lanvin2023} and general evaluation pitfalls in security ML \cite{arp2022}. We contribute a small, fully scripted re-evaluation that measures these effects on one dataset, with the weaknesses of the study stated plainly. We claim no novelty beyond the measurements themselves. Contributions: (i) a protocol combining deduplication, chunk-grouped splits, leave-one-variant-out and block hold-outs, group-bootstrap CIs and matched-false-alarm detection; (ii) measured effect sizes of each step; (iii) an explicit list of what the evidence does \emph{not} support; (iv) a short description of \sysname's explanation and audit components with their measured cost. Every number in this paper is generated from result files by a script in the repository: \repoline.
+
+\section{Related Work}
+\textbf{Dataset quality.} CIC-IDS-2017 was introduced by Sharafaldin et al.\ \cite{sharafaldin2018}. Engelen et al.\ \cite{engelen2021} and Lanvin et al.\ \cite{lanvin2023} report flaws in its flow construction and labelling and study their effect on detection results. We use the released flow files and correct only exact-duplicate and label-conflicting vectors; we do not re-label flows.
+\textbf{Evaluation pitfalls.} Arp et al.\ \cite{arp2022} identify ten recurring pitfalls of ML in computer security, including data snooping; our protocol targets duplicate leakage, optimistic selection, and unrealistic splits.
+\textbf{Explainable IDS.} SHAP \cite{lundberg2017} and its exact tree variant \cite{lundberg2020} have been applied to IDS, e.g.\ by Wang et al.\ \cite{wang2020}. 
+\textbf{Audit trails.} Tamper-evident logging with hash trees \cite{crosby2009} and blockchain-backed logging infrastructures \cite{putz2019} are established ideas; we measure only the gas cost of one design.
+
+\section{Data and Protocol}
+\textbf{Data.} The raw file has \nRawRows\ flow rows. We drop NaN/Inf rows, exact-duplicate feature vectors, and \nConflict\ vectors that occur under more than one label, leaving \nFinalRows\ in-scope rows in five classes (benign, bruteforce, DDoS, DoS, PortScan) plus \nOosRows\ out-of-scope rows kept apart. Deduplication and conflict removal drop \pctCleanRemoved\pc\ of the rows remaining after NaN removal; PortScan collapses from \nPortRaw\ raw rows to \nPortFinal\ distinct vectors (\pctPortRedundant\pc\ redundant).
+
+\textbf{Splits.} Rows are grouped into consecutive chunks of \chunkSize\ rows in file order; a chunk never spans train and test, and chunks are the resampling unit of all bootstrap CIs. File order is only a proxy for time. The test fold holds \nTestRows\ rows in \nTestChunks\ chunks. Hard protocols withhold one attack sub-type from training (leave-one-sub-type-out) or use the last 20\pc\ of each class or sub-type as test block.
+
+\textbf{Models and selection.} We train logistic regression, random forest, XGBoost \cite{chen2016}, LightGBM, an MLP (\dlLayers\ layers, width \dlWidth) and an untuned 1D-CNN. Each tuned family had \nTrials\ random-search trials on one subsample; compute was very unequal (\secLR\,s for LR to \secRF\,s for RF and \secDL\,s for the networks), and a \dlCapSec\,s per-trial cap was added after DL trial \dlAbortTrial\ stalled. The selection rule was written before any test-fold evaluation: pick the highest macro-F1 on three leave-one-sub-type-out folds (FTP-Patator, slowloris, Slowhttptest; marked * below as optimistic selection folds), with ties within \selTieEps. Final models use \nTrainFinal\ training rows; protocol fits use \nFitProtoLo.
+\textbf{Metrics.} Macro-F1, benign false-alarm rate (FPR), and the share of held-out flows flagged as any threat. For matched-FPR analysis the threshold on $1-P(\text{benign})$ is set on benign test flows to reach 0.1, 0.5 or 1\pc\ FPR.
+
+\section{Results}
+\subsection{Leakage and chunking}
+\begin{table}[t]\centering\caption{Effect of duplicates and grouping (single seed).}\label{tab:leak}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llccc@{}}\toprule Scenario & Model & Macro-F1 & Twin\,\% & PortScan F1\\\midrule
+\input{generated/tab_leak.tex}\\
+\bottomrule\end{tabular}\\[1pt]
+{\scriptsize Twin\,\% = test rows with an exact twin in training. RF = shipped-style configuration.}
+\end{table}
+On raw rows with a random split LightGBM reaches \leakAMacro, but \leakATwin\pc\ of test rows have an exact twin in training. After deduplication the same model scores \leakBMacro\ (Table~\ref{tab:leak}), and the PortScan test set shrinks from \leakAPortRows\ to \leakBPortRows\ rows. Grouping by chunk then changes little (\leakCMacro). In a chunk-size sweep (\nSweepSeeds\ seeds) macro-F1 is stable for chunks of up to 2,000 rows (means \sweepSmallLo--\sweepSmallHi, s.d.\ up to \sweepSmallSd) but falls to \sweepTenK, \sweepFiftyK\ and \sweepTwoHundredK\ at 10,000, 50,000 and 200,000 rows; we did not diagnose this.
+
+\subsection{In-distribution comparison}
+\begin{table}[t]\centering\caption{Standard chunk hold-out, final models (single seed; 95\pc\ chunk-bootstrap CI).}\label{tab:models}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcc@{}}\toprule Model & Macro-F1 [CI] & Benign FPR (\%)\\\midrule
+\input{generated/tab_models.tex}\\
+\bottomrule\end{tabular}
+\end{table}
+The four best models lie within \idTopLo--\idTopHi\ with overlapping intervals (Table~\ref{tab:models}); the in-distribution fold cannot rank them. Tuning gave no measurable gain over the shipped XGBoost settings (\idXgbTuned\ vs.\ \idXgbShipped). The tuned random forest had the best validation macro-F1 (\rfSevenVal) but scored \idRfTuned\ on test against \idRfShipped\ for the shipped configuration (bruteforce precision \idRfTunedBrutePrec\ vs.\ \idRfShippedBrutePrec). The MLP reaches \idMlp\ with \idMlpFpr\pc\ benign FPR versus \idXgbFpr\pc\ for XGBoost. PortScan has only \nPortTestRows\ test flows in \nPortTestChunks\ chunks, so its intervals are very wide (XGBoost recall CI [\portRecLo, \portRecHi]).
+
+\subsection{Unseen attack variants}
+\begin{figure}[t]\centering\includegraphics[width=\columnwidth]{figures/fig_hard.pdf}
+\caption{Macro-F1 under hard protocols. * = selection fold (optimistic). The last-20\pc/class block is confounded: all GoldenEye is unseen.}\label{fig:hard}\end{figure}
+Withholding a variant costs XGBoost \dXgbHulk\ (Hulk), \dXgbFtp\ (FTP-Patator*) and \dXgbSsh\ (SSH-Patator) macro-F1 relative to the standard fold, but at most \dXgbGolden\ for GoldenEye, slowloris* and Slowhttptest* (Fig.~\ref{fig:hard}). Held-out SSH-Patator is flagged as a threat by only \flXgbSsh\pc\ (XGBoost), \flMlpSsh\pc\ (MLP) and \flCnnSsh\pc\ (CNN) of its flows. The selection rule chose the MLP (hard score \selHardTop, lead \selLead\ over the next candidate) although the in-distribution validation ranking favoured \selIdFam; that lead rests on one fold (FTP-Patator*, MLP flags \flMlpFtp\pc\ vs.\ \flXgbFtp\pc\ for XGBoost). Preferring XGBoost for the system below is a post-hoc judgement made after seeing test numbers, not an outcome of the rule. The MLP is clearly worse on Hulk (\flMlpHulk\pc\ flagged vs.\ \flXgbHulk\pc) and on GoldenEye, where it flags \flMlpGolden\pc\ against \flXgbGolden\pc\ (XGBoost) and \flCnnGolden\pc\ (CNN); at a matched 0.5\pc\ FPR the shares are \mfMlpGolden, \mfXgbGolden\ and \mfCnnGolden\pc. Across \nGoldenSeeds\ MLP seeds the flagged share is \seedGoldenLo--\seedGoldenHi\pc, and \nDiagFactors\ diagnostic variants of its training setup reach at best \diagDlBest\pc\ (XGBoost: \diagXgb\pc). We cannot explain this gap.
+
+\begin{table}[t]\centering\caption{Held-out variants: share of flows flagged as any threat (\%) at the default threshold / at a threshold giving 0.5\pc\ benign FPR. * = selection fold.}\label{tab:variants}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccc@{}}\toprule Held-out variant & XGBoost & MLP & 1D-CNN\\\midrule
+\input{generated/tab_variants.tex}\\
+\bottomrule\end{tabular}
+\end{table}
+\textbf{Feature groups.} Removing one of \nAblGroups\ feature groups from XGBoost (single seed) changes macro-F1 by at most \ablOtherMaxStd\ (standard fold) and \ablOtherMaxBlock\ (sub-type block) except the header/window/segment group (\ablHdrStd\ and \ablHdrBlock). Dropping six constant features, which carry no information, moved the score by up to \ablNoise, so differences below about that size are noise.
+
+\subsection{Unseen-day benign traffic}
+\begin{table}[t]\centering\caption{False-alarm rate (\%) on unseen-day benign flows at thresholds giving 0.1/0.5/1\pc\ FPR on in-distribution benign test flows.}\label{tab:unseen}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccc@{}}\toprule Model (\nUnseenFeat\ features) & 0.1\pc & 0.5\pc [CI] & 1\pc\\\midrule
+\input{generated/tab_unseen.tex}\\
+\bottomrule\end{tabular}
+\end{table}
+A derived copy of the dataset contains benign rows with no counterpart in the raw file. After removing twins of training rows, \nUnseenRows\ flows in \nUnseenChunks\ chunks remain; we infer, but cannot verify from timestamps, that they come from an unseen capture day. The audit of these rows was interactive and is not reproducible by script. Models were retrained on the \nUnseenFeat\ shared features. At the default threshold XGBoost raises \unseenXgbDefault\pc\ false alarms on them versus \unseenXgbControl\pc\ on in-distribution benign flows; at a calibrated 0.5\pc\ every family raises \unseenHalfLo--\unseenHalfHi\pc\ (Table~\ref{tab:unseen}). At 0.1\pc\ XGBoost shows \unseenTenthXgb\pc\ against \unseenTenthOthersLo--\unseenTenthOthersHi\pc\ for the others; we did not investigate this non-monotonic behaviour.
+
+\section{System: Explanation and Audit Trail}
+\Sysname\ attaches an exact TreeSHAP explanation \cite{lundberg2020} to each tree-model alert and stores a hash of the explanation in an audit record. Records are batched into a Merkle tree \cite{crosby2009}; only the root is anchored by a smart contract, and local tests check that editing a record makes verification fail. On a \nShapRows-row sample, the top global features are \shapDosOne\ and \shapDosTwo\ for DoS and \shapDdosOne\ and \shapDdosTwo\ for DDoS; the sample holds only \nShapBrute\ bruteforce and \nShapPort\ PortScan flows, so those per-class rankings are not reliable. We did not evaluate explanation quality or stability.
+\begin{table}[t]\centering\caption{Gas for anchoring \nGasRecords\ identical records on an in-memory EVM.}\label{tab:gas}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccc@{}}\toprule Mode & Txs & Gas/record & Reduction (\%)\\\midrule
+\input{generated/tab_gas.tex}\\
+\bottomrule\end{tabular}
+\end{table}
+Table~\ref{tab:gas} shows gas per record falling from \gasPerRecord\ (one transaction per record) to \gasBatchFiveHundred\ (one batch of \nGasRecords). This follows from amortising one transaction over many records; it is not a measurement of fees, latency, throughput or attack resistance, and the benchmark used identical records on a simulated chain, not a public network.
+
+\section{Limitations}
+\textbf{Statistics.} All results are single-seed and the bootstrap CIs exclude seed variance. PortScan intervals are very wide (\nPortTestRows\ test flows, \nPortTestChunks\ chunks). \textbf{Training sizes.} Final models used \nTrainFinal\ rows; hard-protocol fits used \nFitProtoLo. \textbf{Selection and tuning.} The MLP's lead (\selLead) rests on one fold; the XGBoost preference is post hoc; tuning (\nTrials\ trials per family, unequal compute, a \dlCapSec\,s cap added after a stall) gave no in-distribution gain, and the CNN was not tuned. \textbf{Splits.} Chunking by file order is only a proxy for time; one dataset, no cross-dataset test. \textbf{Data audit.} Only exact duplicates and conflicting vectors were treated; the unseen-day audit is not scripted and its provenance is inferred. \textbf{MLP anomaly.} Its low GoldenEye detection is unexplained. \textbf{System.} The API tests were not run against the evaluated models, and the API does not use them; the audit benchmark measures gas only.
+
+\begin{table}[t]\centering\caption{What each finding rests on.}\label{tab:evidence}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\newcolumntype{R}[1]{>{\raggedright\arraybackslash}p{#1}}
+\begin{tabular}{@{}R{2.5cm}R{2.3cm}R{2.8cm}@{}}\toprule Finding & Rests on & Weakness\\\midrule
+Duplicates inflate scores & Two models, 3 scenarios & One split seed\\
+Models tie in distribution & One test fold & Single seed, overlapping CIs\\
+Variants are missed & Six held-out folds & Three folds used for selection\\
+MLP chosen by rule & One fold (FTP-Patator) & Lead within noise; cause unexplained\\
+Unseen-day false alarms & Derived-file rows & Provenance inferred, audit not scripted\\
+Gas falls with batching & One simulated run & Identical records, no network\\
+\bottomrule\end{tabular}
+\end{table}
+
+\section{Conclusion}
+Duplicates inflate scores, in-distribution folds cannot rank the leading models, and unseen attack variants or unseen benign traffic reveal large, model-specific weaknesses. These findings come from one dataset, one seed and a proxy for time; they should be replicated before they are generalised.
+
+\ifanon\else
+\section*{Acknowledgment}
+Parts of this paper (text drafting and the script generating its tables and figures) were produced with the assistance of Claude (Anthropic) in an interactive session. The authors reviewed the content and take responsibility for it.
+\fi
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+\end{document}
