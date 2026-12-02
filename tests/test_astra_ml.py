@@ -21,15 +21,15 @@ def test_feature_list_matches_deployed_api():
 
 def test_class_order_matches_shipped_label_encoder():
     joblib = pytest.importorskip("joblib")
-    le = joblib.load(ROOT / "artifacts" / "label_encoder.pkl")
+    le = joblib.load(ROOT / "models" / "astra_v2" / "label_encoder.pkl")
     assert list(le.classes_) == data.CLASSES
 
 
 def test_fusion_rule_equals_app_make_verdict():
-    src = (ROOT / "app" / "routers" / "predict.py").read_text()
+    src = (ROOT / "app" / "models.py").read_text()
     fn = next(n for n in ast.parse(src).body if isinstance(n, ast.FunctionDef) and n.name == "make_verdict")
     ns = {}
-    exec(compile(ast.Module([fn], []), "predict.py", "exec"), ns)
+    exec(compile(ast.Module([fn], []), "models.py", "exec"), ns)
     rng = np.random.default_rng(0)
     a, b = rng.integers(0, 5, 3000), rng.integers(0, 5, 3000)
     ref = np.array([data.CLASSES.index(ns["make_verdict"](data.CLASSES[i], data.CLASSES[j])) for i, j in zip(a, b)])
