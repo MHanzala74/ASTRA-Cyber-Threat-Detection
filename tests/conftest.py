@@ -10,6 +10,8 @@ warnings.filterwarnings("ignore")
 # Must be set before `app` is imported (settings are read at import time).
 os.environ["LOG_LEVEL"] = "WARNING"
 os.environ["CONTRACT_ADDRESS"] = ""          # tests attach their own in-memory chain
+os.environ["LOG_BENIGN"] = "false"           # default behaviour; tests switch it on explicitly
+os.environ["DEFAULT_MODEL"] = "xgb_shipped_cfg"
 
 FIXTURES = Path(__file__).parent / "fixtures"
 ROOT = Path(__file__).resolve().parents[1]

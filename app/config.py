@@ -8,6 +8,11 @@ from pathlib import Path
 from typing import List
 import os
 
+from dotenv import load_dotenv
+
+# Read ./.env when present (real environment variables win; docker compose passes them in directly).
+load_dotenv(Path(__file__).resolve().parent.parent / ".env", override=False)
+
 
 def _get_env(name: str, default: str) -> str:
     return os.getenv(name, default)

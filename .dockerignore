@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.git/
+.venv/
+data/
+logs/
+notebooks/
+paper/
+artifacts/
+tests/
+*.csv
+.env
