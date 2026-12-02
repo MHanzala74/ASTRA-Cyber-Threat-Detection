@@ -6,6 +6,8 @@ __pycache__/
 mydata.csv
 
 *.csv
+# small result tables of the evaluation study must be tracked
+!results/*.csv
 
 # C extensions
 *.so
