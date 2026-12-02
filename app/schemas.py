@@ -4,7 +4,7 @@ Request and response models for all API endpoints.
 """
 
 from __future__ import annotations
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field
 
 
@@ -131,15 +131,19 @@ class NetworkFlow(BaseModel):
 # ══════════════════════════════════════════════════════════════════════
 #  RESPONSE — single prediction
 # ══════════════════════════════════════════════════════════════════════
-class ThreatPrediction(BaseModel):
-    rf_prediction:      str   = Field(..., description="Random Forest label")
-    xgb_prediction:     str   = Field(..., description="XGBoost label")
-    rf_confidence:      float = Field(..., description="RF confidence (0–1)")
-    xgb_confidence:     float = Field(..., description="XGBoost confidence (0–1)")
-    final_verdict:      str   = Field(..., description="Ensemble final label")
-    severity:           str   = Field(..., description="none | medium | high | critical")
-    recommended_action: str   = Field(..., description="Automated response suggestion")
-    is_threat:          bool  = Field(..., description="True if a threat is detected")
+class Prediction(BaseModel):
+    model_config = {"protected_namespaces": ()}
+
+    model_id:            str   = Field(..., description="Model that produced the verdict (see GET /models)")
+    model_version:       str   = Field(..., description="Model set version, e.g. astra_v2")
+    verdict:             str   = Field(..., description="benign | bruteforce | ddos | dos | portscan")
+    confidence:          Optional[float] = Field(None, description="Probability of the verdict (0-1); null for the fusion model")
+    class_probabilities: Optional[Dict[str, float]] = Field(None, description="Probability per class; null for the fusion model")
+    components:          Optional[Dict[str, Dict[str, Any]]] = Field(None, description="Fusion model only: label and confidence of each component model")
+    severity:            str   = Field(..., description="none | medium | high | critical")
+    recommended_action:  str
+    is_threat:           bool  = Field(..., description="True if the verdict is not benign")
+    audit_record_id:     Optional[int] = Field(None, description="On-chain record id, when a threat was logged")
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -154,21 +158,35 @@ class FeatureContribution(BaseModel):
 
 
 class Explanation(BaseModel):
+    model_config = {"protected_namespaces": ()}
+
     method:            str
+    model_id:          str
     target_class:      str
     base_value:        float
     class_margin:      float
-    xgb_probability:   float
+    model_probability: float
     top_features:      List[FeatureContribution]
-    explanation_hash:  str = Field(..., description="keccak256 of the canonical explanation (committed in the audit record)")
+    explanation_hash:  str = Field(..., description="keccak256 of the canonical explanation (part of the audit record)")
 
 
-class ExplainedPrediction(ThreatPrediction):
-    explanation: Explanation
+class ExplainedPrediction(Prediction):
+    explanation_available: bool
+    explanation:           Optional[Explanation] = None
+    explanation_note:      Optional[str] = Field(None, description="Why there is no explanation (model not explainable)")
 
 
 # ══════════════════════════════════════════════════════════════════════
-#  REQUEST — batch
+#  RESPONSE — compare
+# ══════════════════════════════════════════════════════════════════════
+class ComparisonResult(BaseModel):
+    verdicts: Dict[str, str] = Field(..., description="model id -> verdict")
+    all_agree: bool
+    results:  List[Prediction]
+
+
+# ══════════════════════════════════════════════════════════════════════
+#  REQUEST / RESPONSE — batch
 # ══════════════════════════════════════════════════════════════════════
 class BatchRequest(BaseModel):
     flows: List[NetworkFlow] = Field(..., description="List of network flows (max 1000)")
@@ -185,14 +203,14 @@ class BatchRequest(BaseModel):
     }
 
 
-# ══════════════════════════════════════════════════════════════════════
-#  RESPONSE — batch
-# ══════════════════════════════════════════════════════════════════════
 class BatchPrediction(BaseModel):
-    total_flows:    int
-    threats_found:  int
-    results:        List[ThreatPrediction]
-    summary:        dict
+    model_config = {"protected_namespaces": ()}
+
+    model_id:      str
+    total_flows:   int
+    threats_found: int
+    results:       List[Prediction]
+    summary:       dict
 
 
 # ══════════════════════════════════════════════════════════════════════

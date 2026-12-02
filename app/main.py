@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 
 from app.config import settings
 from app.logger import logger
-from app.routers import predict, health, batch, blockchain_router
+from app.routers import predict, health, batch, blockchain_router, models_router
 
 
 # ── Lifespan (replaces deprecated on_event) ─────────────────────────
@@ -21,11 +21,11 @@ async def lifespan(app: FastAPI):
     # Startup
     logger.info("🚀 ASTRA starting up — env=%s", settings.app_env)
 
-    from app.models import model_manager
+    from app.models import model_registry
     from app.blockchain import blockchain
 
     try:
-        model_manager.load()
+        model_registry.load()
         logger.info("✅ ML Models loaded successfully")
     except FileNotFoundError as e:
         logger.warning("⚠️  Model files not found: %s", e)
@@ -44,9 +44,9 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="ASTRA — Cyber Threat Detection API",
     description=(
-        "AI-Based Cyber Threat Detection and Response System with Blockchain logging. "
-        "Detects threats including DoS, DDoS, BruteForce, PortScan, and Infiltration "
-        "using ensemble ML models (Random Forest + XGBoost)."
+        "AI-Based Cyber Threat Detection and Response System with a tamper-evident audit log on a blockchain. "
+        "Classifies network flows as benign, bruteforce, ddos, dos or portscan with a model of your choice "
+        "(XGBoost, LightGBM, Random Forest, RF+XGBoost fusion; see GET /models for each model's measured limits)."
     ),
     version=settings.app_version,
     docs_url="/docs",
@@ -90,6 +90,7 @@ async def global_exception_handler(request: Request, exc: Exception):
 app.include_router(health.router,            prefix=settings.api_prefix, tags=["Health"])
 app.include_router(predict.router,           prefix=settings.api_prefix, tags=["Prediction"])
 app.include_router(batch.router,             prefix=settings.api_prefix, tags=["Batch Prediction"])
+app.include_router(models_router.router,     prefix=settings.api_prefix, tags=["Models"])
 app.include_router(blockchain_router.router, prefix=settings.api_prefix, tags=["Blockchain"])
 
 

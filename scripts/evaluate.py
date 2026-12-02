@@ -36,8 +36,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 warnings.filterwarnings("ignore")
 
-from app.models import EXPECTED_COLS, model_manager  # noqa: E402
-from app.routers.predict import make_verdict  # noqa: E402
+from app.models import EXPECTED_COLS, model_registry  # noqa: E402
 
 # ── Column-name normalisation ─────────────────────────────────────────────
 # CICIDS2017 headers differ from the model's names only by spaces/underscores.
@@ -119,11 +118,14 @@ def load_dataset(csv_path: Path, label_col: str, label_map: dict, nrows: int | N
     return X, labels.values, info
 
 
+# report key -> model id served by the API (ensemble = RF+XGBoost fusion)
+EVAL_MODELS = {"random_forest": "rf_shipped_cfg", "xgboost": "xgb_shipped_cfg",
+               "lightgbm": "lgbm_tuned", "ensemble": "fusion_shipped_cfg"}
+
+
 def predict_all(X_scaled: np.ndarray) -> dict[str, np.ndarray]:
-    r = model_manager.predict(X_scaled)
-    rf, xgb = np.array(r["rf_predictions"]), np.array(r["xgb_predictions"])
-    ens = np.array([make_verdict(a, b) for a, b in zip(rf, xgb)])
-    return {"random_forest": rf, "xgboost": xgb, "ensemble": ens}
+    return {key: np.array([r["verdict"] for r in model_registry.predict(mid, X_scaled)])
+            for key, mid in EVAL_MODELS.items()}
 
 
 def score(y_true: np.ndarray, y_pred: np.ndarray, classes: list[str]) -> dict:
@@ -160,7 +162,7 @@ def perturb_mask(X_scaled: np.ndarray, p: float, rng) -> np.ndarray:
 
 def robustness_suite(X_raw: np.ndarray, y: np.ndarray, classes: list[str], seed: int = 0) -> dict:
     rng = np.random.default_rng(seed)
-    scaler = model_manager.scaler
+    scaler = model_registry.scaler
     X_scaled = scaler.transform(pd.DataFrame(X_raw, columns=EXPECTED_COLS))
     settings = {
         "raw_jitter_eps":     (perturb_jitter, X_raw,    [0.0, 0.05, 0.1, 0.2, 0.5], True),
@@ -251,8 +253,8 @@ def main():
     ap.add_argument("--out", type=Path, default=ROOT / "docs" / "evaluation")
     a = ap.parse_args()
 
-    model_manager.load()
-    classes = [str(c) for c in model_manager.le.classes_]
+    model_registry.load()
+    classes = [str(c) for c in model_registry.le.classes_]
 
     lmap = dict(DEFAULT_LABEL_MAP)
     if a.label_map:
@@ -266,7 +268,7 @@ def main():
     if len(y) == 0:
         raise SystemExit("No rows with labels supported by the model after mapping. Check --label-map.")
 
-    X_scaled = model_manager.scaler.transform(X.reset_index(drop=True))
+    X_scaled = model_registry.scaler.transform(X.reset_index(drop=True))
     preds = predict_all(X_scaled)
     results = {m: score(y, p, classes) for m, p in preds.items()}
 
