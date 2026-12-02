@@ -1,12 +1,7 @@
 """
 ASTRA — Smart Contract Deploy Script
 
-Deploys BOTH contracts from the compiled artifacts in build/contracts/:
-    * ThreatLog     – per-record threat logging (LOGGING_MODE=per_record)
-    * MerkleAnchor  – Merkle-root anchoring     (LOGGING_MODE=merkle)
-
-No compiler download is needed; artifacts were compiled with solc 0.8.19
-(optimizer on, 200 runs) from ThreatLog.sol and MerkleAnchor.sol.
+Deploys ThreatLog from the compiled artifact in build/contracts/ThreatLog.json.
 
 Usage:
     1. Start Ganache:  ganache --port 8545
@@ -22,10 +17,7 @@ from web3 import Web3
 
 GANACHE_URL = os.getenv("GANACHE_URL", "http://127.0.0.1:8545")
 BUILD_DIR   = Path(__file__).parent / "build" / "contracts"
-CONTRACTS   = [
-    ("ThreatLog",    "CONTRACT_ADDRESS"),
-    ("MerkleAnchor", "MERKLE_CONTRACT_ADDRESS"),
-]
+CONTRACTS   = [("ThreatLog", "CONTRACT_ADDRESS")]
 
 
 def deploy_one(w3: Web3, name: str) -> str:
@@ -63,14 +55,12 @@ def deploy():
             addresses[env_key] = deploy_one(w3, name)
     except Exception as e:
         print(f"\n❌ Deployment failed: {e}")
-        print("\n💡 Alternative: deploy ThreatLog.sol / MerkleAnchor.sol with Remix IDE")
+        print("\n💡 Alternative: deploy ThreatLog.sol with Remix IDE")
         return
 
     print(f"\n{'=' * 60}\n📋 Add these lines to your .env file:\n")
     for key, addr in addresses.items():
         print(f"   {key}={addr}")
-    print("\n   # Optional — enable gas-efficient Merkle batching:")
-    print("   LOGGING_MODE=merkle")
     print("=" * 60)
     return addresses
 

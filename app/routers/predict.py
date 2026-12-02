@@ -93,9 +93,7 @@ def predict_single(flow: NetworkFlow):
     prediction, _, _ = _analyze(flow)
 
     if prediction.is_threat:
-        ref = record_threat(prediction.model_dump(exclude={"audit_record_id"}))
-        if ref and ref.get("mode") == "merkle":
-            prediction.audit_record_id = ref["record_id"]
+        record_threat(prediction.model_dump(exclude={"audit_record_id"}))
 
     return prediction
 
@@ -118,14 +116,12 @@ def predict_explain(flow: NetworkFlow, top_k: int = Query(8, ge=1, le=51, descri
     explanation = explain_flow(X_raw, X_scaled, prediction.final_verdict, top_k=top_k)
 
     if prediction.is_threat:
-        ref = record_threat(
+        record_threat(
             prediction.model_dump(exclude={"audit_record_id"}),
             extra={
                 "explanation_hash": explanation["explanation_hash"],
                 "explanation_top_features": [f["feature"] for f in explanation["top_features"][:3]],
             },
         )
-        if ref and ref.get("mode") == "merkle":
-            prediction.audit_record_id = ref["record_id"]
 
     return ExplainedPrediction(**prediction.model_dump(), explanation=explanation)

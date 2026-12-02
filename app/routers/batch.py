@@ -45,16 +45,13 @@ def _build_predictions(X_scaled: np.ndarray) -> list[ThreatPrediction]:
 
 
 def _log_threats(preds: list[ThreatPrediction]):
-    """Log only detected threats (per-record on-chain, or into Merkle batches)."""
+    """Log only detected threats (one on-chain transaction each)."""
     logged = 0
     for p in preds:
         if not p.is_threat:
             continue
-        ref = record_threat(p.model_dump(exclude={"audit_record_id"}))
-        if ref:
+        if record_threat(p.model_dump(exclude={"audit_record_id"})):
             logged += 1
-            if ref.get("mode") == "merkle":
-                p.audit_record_id = ref["record_id"]
     if logged:
         logger.info("Audit log: %d threat(s) recorded from batch", logged)
 
