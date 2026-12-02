@@ -20,7 +20,7 @@ from __future__ import annotations
 import numpy as np
 import xgboost as xgb
 
-from app.merkle import canonical_json, to_hex
+from app.hashing import canonical_json, to_hex
 from app.models import EXPECTED_COLS, model_manager
 from eth_utils import keccak
 
