@@ -2,7 +2,16 @@
 #  ASTRA — Docker Compose
 #  Starts the API + Ganache blockchain node together
 #
-#  Usage:
+#  NOTE: Ganache (Truffle suite) is no longer maintained upstream; it is kept here only as a local
+#  development node. Any EVM node on GANACHE_URL works (e.g. Anvil).
+#
+#  Usage (first time):
+#    cp .env.example .env
+#    docker compose up -d ganache      # start the local chain
+#    python deploy_contract.py         # deploys ThreatLog, prints CONTRACT_ADDRESS -> put it in .env
+#    docker compose up --build         # start the API
+#
+#  Other commands:
 #    docker compose up --build        # Start everything
 #    docker compose up -d             # Start in background
 #    docker compose logs -f astra     # Follow API logs
@@ -44,6 +53,7 @@ services:
       - GANACHE_URL=http://ganache:8545
     volumes:
       - ./logs:/app/logs
+      - ./data:/app/data        # audit journal (full records + explanations)
     depends_on:
       ganache:
         condition: service_healthy

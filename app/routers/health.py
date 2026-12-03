@@ -4,7 +4,7 @@ ASTRA - Health Check Router
 
 from fastapi import APIRouter
 from app.schemas import HealthResponse
-from app.models import model_manager
+from app.models import model_registry
 from app.blockchain import blockchain
 from app.config import settings
 
@@ -17,8 +17,8 @@ def health_check():
     Returns the current status of the API, ML models, and blockchain connection.
     Use this endpoint for load-balancer health probes.
     """
-    models_ok     = model_manager.is_ready()
-    blockchain_ok = blockchain.is_connected()
+    models_ok     = model_registry.is_ready()
+    blockchain_ok = blockchain.is_ready()
 
     return HealthResponse(
         status="ok" if models_ok else "degraded",

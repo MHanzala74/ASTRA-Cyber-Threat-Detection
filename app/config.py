@@ -8,6 +8,11 @@ from pathlib import Path
 from typing import List
 import os
 
+from dotenv import load_dotenv
+
+# Read ./.env when present (real environment variables win; docker compose passes them in directly).
+load_dotenv(Path(__file__).resolve().parent.parent / ".env", override=False)
+
 
 def _get_env(name: str, default: str) -> str:
     return os.getenv(name, default)
@@ -43,35 +48,40 @@ class Settings:
     # ── Blockchain ───────────────────────────────────────
     ganache_url: str     = field(default_factory=lambda: _get_env("GANACHE_URL", "http://127.0.0.1:8545"))
     contract_address: str = field(default_factory=lambda: _get_env("CONTRACT_ADDRESS", ""))
+    # Account that signs the transactions. It must be unlocked on the node (Ganache/Anvil
+    # dev accounts are) and be the contract owner or an authorised writer. Empty = first account.
+    writer_address: str  = field(default_factory=lambda: _get_env("WRITER_ADDRESS", ""))
 
-    # ── Merkle batching (gas-efficient audit logging) ────
-    # LOGGING_MODE: "per_record" (one tx per threat, original behaviour)
-    #               "merkle"     (batch records, anchor only the Merkle root)
-    logging_mode: str    = field(default_factory=lambda: _get_env("LOGGING_MODE", "per_record").lower())
-    merkle_contract_address: str = field(default_factory=lambda: _get_env("MERKLE_CONTRACT_ADDRESS", ""))
-    merkle_batch_size: int = field(default_factory=lambda: int(_get_env("MERKLE_BATCH_SIZE", "50")))
-    merkle_flush_seconds: int = field(default_factory=lambda: int(_get_env("MERKLE_FLUSH_SECONDS", "30")))
+    # ── Audit logging ────────────────────────────────────
+    # Detected threats are always logged. Set LOG_BENIGN=true to log benign verdicts too (off by default:
+    # one on-chain transaction per logged flow).
+    @property
+    def log_benign(self) -> bool:
+        return _get_env("LOG_BENIGN", "false").strip().lower() in ("1", "true", "yes", "on")
+
+    # ── Models ───────────────────────────────────────────
+    default_model: str   = field(default_factory=lambda: _get_env("DEFAULT_MODEL", "xgb_shipped_cfg"))
 
     # ── Paths ────────────────────────────────────────────
     base_dir: Path       = field(default_factory=lambda: Path(__file__).resolve().parent.parent)
-    abi_path: Path       = field(default_factory=lambda: Path(__file__).resolve().parent / "ThreatLog_abi.json")
-    merkle_abi_path: Path = field(default_factory=lambda: Path(__file__).resolve().parent / "MerkleAnchor_abi.json")
+    contract_artifact: Path = field(
+        default_factory=lambda: Path(__file__).resolve().parent.parent / "build" / "contracts" / "ThreatLog.json"
+    )
 
     @property
-    def artifacts_dir(self) -> Path:
-        custom = _get_env("ARTIFACTS_DIR", "")
-        if custom:
-            return Path(custom)
-        return self.base_dir / "artifacts"
+    def models_dir(self) -> Path:
+        custom = _get_env("MODELS_DIR", "")
+        return Path(custom) if custom else self.base_dir / "models" / "astra_v2"
 
     @property
-    def merkle_store_path(self) -> Path:
-        custom = _get_env("MERKLE_STORE_PATH", "")
-        return Path(custom) if custom else self.base_dir / "data" / "merkle_journal.jsonl"
+    def results_dir(self) -> Path:
+        custom = _get_env("RESULTS_DIR", "")
+        return Path(custom) if custom else self.base_dir / "results"
 
     @property
-    def merkle_enabled(self) -> bool:
-        return self.logging_mode == "merkle"
+    def journal_path(self) -> Path:
+        custom = _get_env("AUDIT_JOURNAL_PATH", "")
+        return Path(custom) if custom else self.base_dir / "data" / "audit_journal.jsonl"
 
     @property
     def is_production(self) -> bool:

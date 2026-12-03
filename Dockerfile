@@ -22,7 +22,7 @@ RUN pip install --upgrade pip && \
 FROM python:3.11-slim AS runtime
 
 LABEL maintainer="ASTRA Team — BS CS AWKUM 2022-26"
-LABEL description="ASTRA AI-Based Cyber Threat Detection System"
+LABEL description="ASTRA threat detection API with explanations and a hash-anchored audit log"
 
 # Non-root user for security
 RUN useradd --create-home --shell /bin/bash astra
@@ -34,14 +34,15 @@ COPY --from=builder /install /usr/local
 
 # Copy application source
 COPY app/        ./app/
-COPY artifacts/  ./artifacts/
+COPY models/astra_v2/ ./models/astra_v2/
+COPY results/    ./results/
+COPY build/contracts/ ./build/contracts/
 COPY startup.py  .
 COPY deploy_contract.py .
 COPY ThreatLog.sol .
-COPY ThreatLog_abi.json .
 
-# Create logs directory
-RUN mkdir -p logs && chown -R astra:astra /app
+# Runtime directories: logs and the audit journal (data/)
+RUN mkdir -p logs data && chown -R astra:astra /app
 
 USER astra
 

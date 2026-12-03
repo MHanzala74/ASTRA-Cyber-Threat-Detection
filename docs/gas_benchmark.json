@@ -1,50 +1,114 @@
-[
-  {
-    "batch_size": 1,
-    "mode": "per-record (ThreatLog)",
-    "tx_count": 500,
-    "gas_per_record": 281739.2,
-    "total_gas": 140869600,
-    "reduction_pct": 0.0
+{
+  "measured_on": "2026-12-02",
+  "git_commit": "5793dca",
+  "node": "Ganache/v7.9.2/EthereumJS TestRPC/v7.9.2/ethereum-js",
+  "web3_py": "7.4.0",
+  "contract": {
+    "compiler": {
+      "name": "solc",
+      "version": "0.8.19+commit.7dd6d404.Emscripten.clang",
+      "optimizer": {
+        "enabled": true,
+        "runs": 200
+      },
+      "evmVersion": "paris"
+    },
+    "bytecode_bytes": 3473
   },
-  {
-    "batch_size": 10,
-    "mode": "merkle (MerkleAnchor)",
-    "tx_count": 50,
-    "gas_per_record": 7610.756,
-    "total_gas": 3805378,
-    "reduction_pct": 97.29865208675257
+  "transactions_per_scenario": 50,
+  "gas": {
+    "deploy": 824814,
+    "addWriter": 47293,
+    "logRecord": {
+      "threat_with_explanation": {
+        "n": 50,
+        "min": 176361,
+        "median": 176373.0,
+        "mean": 177056.0,
+        "p95": 176373,
+        "max": 210573
+      },
+      "threat_without_explanation": {
+        "n": 50,
+        "min": 156065,
+        "median": 156077.0,
+        "mean": 156074.0,
+        "p95": 156077,
+        "max": 156077
+      },
+      "benign_with_explanation": {
+        "n": 50,
+        "min": 171299,
+        "median": 171311.0,
+        "mean": 171310.0,
+        "p95": 171311,
+        "max": 171311
+      }
+    }
   },
-  {
-    "batch_size": 50,
-    "mode": "merkle (MerkleAnchor)",
-    "tx_count": 10,
-    "gas_per_record": 1549.516,
-    "total_gas": 774758,
-    "reduction_pct": 99.45001760493393
+  "chain_write_latency_ms": {
+    "threat_with_explanation": {
+      "n": 50,
+      "min": 36.8,
+      "median": 46.3,
+      "mean": 54.1,
+      "p95": 102.6,
+      "max": 136.1
+    },
+    "threat_without_explanation": {
+      "n": 50,
+      "min": 37.4,
+      "median": 55.1,
+      "mean": 52.7,
+      "p95": 66.7,
+      "max": 70.1
+    },
+    "benign_with_explanation": {
+      "n": 50,
+      "min": 50.6,
+      "median": 71.9,
+      "mean": 71.5,
+      "p95": 101.8,
+      "max": 120.6
+    }
   },
-  {
-    "batch_size": 100,
-    "mode": "merkle (MerkleAnchor)",
-    "tx_count": 5,
-    "gas_per_record": 791.87,
-    "total_gas": 395935,
-    "reduction_pct": 99.71893510026294
+  "api_predict_latency_ms": {
+    "benign_flow_not_logged": {
+      "n": 50,
+      "min": 2.6,
+      "median": 2.8,
+      "mean": 2.9,
+      "p95": 3.6,
+      "max": 4.6
+    },
+    "threat_xgb_logged_with_explanation": {
+      "n": 50,
+      "min": 47.4,
+      "median": 58.6,
+      "mean": 60.1,
+      "p95": 78.9,
+      "max": 107.8
+    },
+    "threat_rf_logged_without_explanation": {
+      "n": 50,
+      "min": 40.8,
+      "median": 47.6,
+      "mean": 50.7,
+      "p95": 71.3,
+      "max": 102.4
+    },
+    "threat_xgb_chain_not_connected": {
+      "n": 50,
+      "min": 7.4,
+      "median": 8.9,
+      "mean": 9.5,
+      "p95": 13.5,
+      "max": 24.4
+    }
   },
-  {
-    "batch_size": 250,
-    "mode": "merkle (MerkleAnchor)",
-    "tx_count": 2,
-    "gas_per_record": 337.268,
-    "total_gas": 168634,
-    "reduction_pct": 99.8802907085702
-  },
-  {
-    "batch_size": 500,
-    "mode": "merkle (MerkleAnchor)",
-    "tx_count": 1,
-    "gas_per_record": 185.758,
-    "total_gas": 92879,
-    "reduction_pct": 99.93406739282287
-  }
-]
+  "notes": [
+    "Gas is what the EVM charged per transaction; no price or fiat conversion is given because none was measured.",
+    "Latency is from a local development node and an in-process API client; it shows the cost of the code path, not of a public network.",
+    "Record hashes are distinct per transaction; strings are the real model ids / verdicts."
+  ]
+}

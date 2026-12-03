@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from app.models import EXPECTED_COLS, model_manager
+from app.models import EXPECTED_COLS, model_registry
 
 ROOT = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location("evaluate", ROOT / "scripts" / "evaluate.py")
@@ -20,12 +20,15 @@ ev = importlib.util.module_from_spec(spec)
 sys.modules["evaluate"] = ev
 spec.loader.exec_module(ev)
 
-FLOWS = json.loads((Path(__file__).parent / "fixtures" / "threat_flows.json").read_text())
+# real CIC-IDS-2017 flows (plumbing fixtures): one per class
+FLOWS = {cls: fl[0]["features"] for cls, fl in
+         json.loads((Path(__file__).parent / "fixtures" / "real_flows.json").read_text())["flows"].items()
+         if cls != "benign"}
 
 
 @pytest.fixture(scope="module", autouse=True)
 def _models():
-    model_manager.load()
+    model_registry.load()
 
 
 def _make_csv(tmp_path, style="2017", drop=()):
@@ -78,10 +81,10 @@ def test_few_missing_features_zero_filled_not_row_dropping(tmp_path):
 
 def test_scoring_and_robustness_run(tmp_path):
     X, y, _ = ev.load_dataset(_make_csv(tmp_path), "Label", ev.DEFAULT_LABEL_MAP, None, False)
-    classes = [str(c) for c in model_manager.le.classes_]
+    classes = [str(c) for c in model_registry.le.classes_]
     m = np.isin(y, classes)
     X, y = X[m], y[m]
-    preds = ev.predict_all(model_manager.scaler.transform(X.reset_index(drop=True)))
+    preds = ev.predict_all(model_registry.scaler.transform(X.reset_index(drop=True)))
     res = {k: ev.score(y, p, classes) for k, p in preds.items()}
     assert res["ensemble"]["accuracy"] > 0.8
     assert set(res["ensemble"]["per_class"]) == set(classes)

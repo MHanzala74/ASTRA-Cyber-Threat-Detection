@@ -17,7 +17,7 @@ mydata.csv
 logs
 .logs
 
-# ASTRA runtime data (Merkle audit journal)
+# ASTRA runtime data (audit journal)
 data/
 
 
@@ -30,6 +30,7 @@ data/
 .Python
 build/*
 !build/contracts/
+!build/contracts/*.json
 develop-eggs/
 dist/
 downloads/

@@ -1,18 +1,21 @@
 """
-ASTRA — Explainable Detection (TreeSHAP via XGBoost)
+ASTRA — Explainable detection (TreeSHAP)
 
-For every prediction ASTRA can say *why* a flow was classified as a threat.
-It uses XGBoost's built-in exact TreeSHAP (`pred_contribs=True`), so no extra
-dependency is needed. For a target class c the contributions satisfy
+ASTRA explains a verdict with the feature contributions that the tree libraries compute
+themselves, so no extra dependency is needed:
 
-    base_value + sum(contributions) = XGBoost margin (log-odds) for class c
+    xgb_shipped_cfg : XGBoost  `pred_contribs=True`
+    lgbm_tuned      : LightGBM `pred_contrib=True`
 
-and softmax over the per-class margins reproduces `predict_proba` exactly
-(verified in tests), so the explanation is faithful to the model, not a surrogate.
+For a target class c the contributions satisfy  base + sum(contributions) = class margin
+(log-odds), and softmax over the per-class margins reproduces `predict_proba`
+(both checked in tests/test_explain.py), so the explanation describes the model itself,
+not a surrogate.
 
-The explanation is canonicalised and hashed (keccak256). That hash is stored in
-the audit record, so an on-chain / Merkle-anchored record also commits to *why*
-the decision was made ("verifiable explainable detection").
+rf_shipped_cfg and fusion_shipped_cfg are NOT explainable here: `NotExplainable` is raised.
+
+The explanation is canonicalised and hashed (keccak256). The hash is part of the audit
+record, so the record commits to *why* the decision was made.
 """
 
 from __future__ import annotations
@@ -20,32 +23,45 @@ from __future__ import annotations
 import numpy as np
 import xgboost as xgb
 
-from app.merkle import canonical_json, to_hex
-from app.models import EXPECTED_COLS, model_manager
-from eth_utils import keccak
+from app.hashing import keccak_hex
+from app.models import CLASSES, EXPECTED_COLS, MODEL_SPECS, model_registry
 
 _ROUND = 4
 
 
-def explain_flow(X_raw: np.ndarray, X_scaled: np.ndarray, target_label: str, top_k: int = 8) -> dict:
+class NotExplainable(Exception):
+    """The chosen model has no exact feature-contribution method in ASTRA."""
+
+
+def _contributions(model_id: str, X_scaled: np.ndarray) -> np.ndarray:
+    """Per-class contributions of one row, shape (n_classes, n_features + 1); last column = bias."""
+    est = model_registry.estimator(model_id)
+    family = MODEL_SPECS[model_id].family
+    if family == "xgb":
+        c = est.get_booster().predict(xgb.DMatrix(X_scaled), pred_contribs=True, validate_features=False)
+        return c[0]
+    if family == "lgbm":
+        c = est.predict(X_scaled, pred_contrib=True)  # (1, n_classes * (n_features + 1)), class-major
+        return np.asarray(c).reshape(len(CLASSES), len(EXPECTED_COLS) + 1)
+    raise NotExplainable(model_id)
+
+
+def explain_flow(model_id: str, X_raw: np.ndarray, X_scaled: np.ndarray, target_label: str, top_k: int = 8) -> dict:
     """
-    Explain one flow for `target_label`.
+    Explain one flow for `target_label` (normally the verdict).
 
     Args:
         X_raw:    (1, 51) unscaled feature values (shown to the analyst)
         X_scaled: (1, 51) scaled values actually fed to the model
-        target_label: class to explain (normally the final verdict)
-        top_k: number of features to return, ranked by |contribution|
+    Raises NotExplainable for models without an explanation method.
     """
-    classes = list(model_manager.le.classes_)
-    if target_label not in classes:
-        # e.g. verdict label the XGBoost model has no class for -> explain XGB's own choice
-        target_label = str(model_manager.le.inverse_transform(model_manager.xgb.predict(X_scaled))[0])
-    cls = classes.index(target_label)
+    spec = MODEL_SPECS[model_id]
+    if not spec.explainable:
+        raise NotExplainable(model_id)
 
-    booster = model_manager.xgb.get_booster()
-    contribs = booster.predict(xgb.DMatrix(X_scaled), pred_contribs=True, validate_features=False)
-    row = contribs[0, cls, :]                  # (n_features + 1,), last = bias
+    cls = CLASSES.index(target_label)
+    contribs = _contributions(model_id, X_scaled)
+    row = contribs[cls]
     phi, base = row[:-1], float(row[-1])
 
     order = np.argsort(-np.abs(phi))[:top_k]
@@ -57,17 +73,18 @@ def explain_flow(X_raw: np.ndarray, X_scaled: np.ndarray, target_label: str, top
         "direction":    "supports" if phi[i] > 0 else "opposes",
     } for i in order]
 
-    margins = contribs[0].sum(axis=-1)
+    margins = contribs.sum(axis=-1)
     probs = np.exp(margins - margins.max())
     probs /= probs.sum()
 
     explanation = {
-        "method":        "TreeSHAP (XGBoost pred_contribs, exact)",
-        "target_class":  target_label,
-        "base_value":    round(base, _ROUND),
-        "class_margin":  round(float(margins[cls]), _ROUND),
-        "xgb_probability": round(float(probs[cls]), _ROUND),
-        "top_features":  top,
+        "method":            spec.explanation_method,
+        "model_id":          model_id,
+        "target_class":      target_label,
+        "base_value":        round(base, _ROUND),
+        "class_margin":      round(float(margins[cls]), _ROUND),
+        "model_probability": round(float(probs[cls]), _ROUND),
+        "top_features":      top,
     }
     explanation["explanation_hash"] = explanation_hash(explanation)
     return explanation
@@ -75,5 +92,4 @@ def explain_flow(X_raw: np.ndarray, X_scaled: np.ndarray, target_label: str, top
 
 def explanation_hash(explanation: dict) -> str:
     """keccak256 of the canonical explanation (excluding the hash field itself)."""
-    body = {k: v for k, v in explanation.items() if k != "explanation_hash"}
-    return to_hex(keccak(canonical_json(body)))
+    return keccak_hex({k: v for k, v in explanation.items() if k != "explanation_hash"})

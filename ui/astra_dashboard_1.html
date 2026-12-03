@@ -293,7 +293,6 @@
   .verdict-value.dos,
   .verdict-value.ddos        { color: var(--accent2); }
   .verdict-value.bruteforce,
-  .verdict-value.infiltration{ color: var(--warn); }
   .verdict-value.portscan    { color: #bf5fff; }
   .verdict-value.idle        { color: var(--muted); }
 
@@ -555,6 +554,8 @@
     <div class="card-title">◈ <span>Analyze Flow</span> — <span style="color:var(--muted)">51 features across 6 sections</span></div>
     <div id="feature-grid"></div>
     <div class="btn-row">
+      <select id="model-select" title="Model used for Analyze and CSV upload (GET /models)"
+              style="background:var(--surface2,#111);color:var(--text);border:1px solid var(--border,#333);border-radius:6px;padding:.45rem .6rem;font-family:var(--mono);font-size:.72rem"></select>
       <button class="btn btn-primary" onclick="runPredict()">▶ Analyze</button>
       <button class="btn btn-secondary" onclick="fillDemo()">Load Demo</button>
       <button class="btn btn-secondary" onclick="clearForm()">Clear</button>
@@ -565,18 +566,18 @@
   <div class="card result-card">
     <div class="card-title">◈ <span>Detection Result</span></div>
     <div class="verdict-display">
-      <div class="verdict-label">FINAL VERDICT</div>
+      <div class="verdict-label">VERDICT</div>
       <div class="verdict-value idle" id="verdict">WAITING</div>
       <div class="severity-badge sev-none" id="severity-badge" style="margin-top:.6rem">NO ANALYSIS</div>
     </div>
     <div class="model-scores">
       <div class="score-item">
-        <div class="score-name">RANDOM FOREST</div>
+        <div class="score-name" id="m1-name">MODEL</div>
         <div class="score-val" id="rf-conf">—</div>
         <div class="score-lbl" id="rf-lbl">—</div>
       </div>
       <div class="score-item">
-        <div class="score-name">XGBOOST</div>
+        <div class="score-name" id="m2-name">EXPLANATION</div>
         <div class="score-val" id="xgb-conf">—</div>
         <div class="score-lbl" id="xgb-lbl">—</div>
       </div>
@@ -654,13 +655,13 @@
           <tr>
             <th>#</th>
             <th>Time</th>
+            <th>Verdict</th>
             <th>Threat</th>
-            <th>Severity</th>
-            <th>RF</th>
-            <th>XGB</th>
-            <th>RF Conf</th>
-            <th>XGB Conf</th>
-            <th>Action</th>
+            <th>Model</th>
+            <th>Version</th>
+            <th>Record hash</th>
+            <th>Explanation</th>
+            <th>Verify</th>
           </tr>
         </thead>
         <tbody id="bc-tbody">
@@ -788,10 +789,10 @@ const DEMO = {
 };
 
 const SEVERITY_CLASS = {none:'sev-none',medium:'sev-medium',high:'sev-high',critical:'sev-critical'};
-const COUNTS = {benign:0, dos:0, ddos:0, bruteforce:0, portscan:0, infiltration:0};
+const COUNTS = {benign:0, dos:0, ddos:0, bruteforce:0, portscan:0};
 const BAR_COLORS = {
   benign:'var(--accent3)', dos:'var(--accent2)', ddos:'var(--accent2)',
-  bruteforce:'var(--warn)', portscan:'#bf5fff', infiltration:'var(--warn)',
+  bruteforce:'var(--warn)', portscan:'#bf5fff',
 };
 
 let statsTotal=0, statsThreats=0, statsBenign=0;
@@ -907,15 +908,13 @@ async function runPredict() {
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(8000),
     };
-    // Explainable endpoint first (TreeSHAP); fall back to plain /predict on older backends
-    let r = await fetch(`${API}/predict/explain?top_k=8`, opts);
-    if (r.status === 404) r = await fetch(`${API}/predict`, { ...opts, signal: AbortSignal.timeout(8000) });
+        const r = await fetch(`${API}/predict/explain?top_k=8&model=${modelId()}`, opts);
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const d = await r.json();
     showResult(d);
     updateStats(d);
     addLog(
-      `Flow analyzed → ${d.final_verdict.toUpperCase()} [RF:${d.rf_prediction} ${(d.rf_confidence*100).toFixed(0)}% | XGB:${d.xgb_prediction} ${(d.xgb_confidence*100).toFixed(0)}%]`,
+      `Flow analyzed → ${d.verdict.toUpperCase()} [${d.model_id}${d.confidence != null ? ' ' + (d.confidence*100).toFixed(0) + '%' : ''}]`,
       d.is_threat ? 'threat' : 'benign'
     );
   } catch(e) {
@@ -929,17 +928,28 @@ async function runPredict() {
 
 function showResult(d) {
   const vEl = document.getElementById('verdict');
-  vEl.textContent = d.final_verdict.toUpperCase();
-  vEl.className = 'verdict-value ' + d.final_verdict;
+  vEl.textContent = d.verdict.toUpperCase();
+  vEl.className = 'verdict-value ' + d.verdict;
 
   const sb = document.getElementById('severity-badge');
   sb.textContent = d.severity.toUpperCase();
   sb.className = 'severity-badge ' + (SEVERITY_CLASS[d.severity] || 'sev-none');
 
-  document.getElementById('rf-conf').textContent  = (d.rf_confidence*100).toFixed(1)+'%';
-  document.getElementById('rf-lbl').textContent   = d.rf_prediction;
-  document.getElementById('xgb-conf').textContent = (d.xgb_confidence*100).toFixed(1)+'%';
-  document.getElementById('xgb-lbl').textContent  = d.xgb_prediction;
+  document.getElementById('m1-name').textContent  = d.model_id.toUpperCase();
+  if (d.components) {   // fusion model: no single probability, show both components
+    const c = d.components, k = Object.keys(c);
+    document.getElementById('rf-conf').textContent  = 'RF+XGB';
+    document.getElementById('rf-lbl').textContent   = 'fusion rule';
+    document.getElementById('m2-name').textContent  = 'COMPONENTS';
+    document.getElementById('xgb-conf').textContent = k.map(n => (c[n].confidence*100).toFixed(0)+'%').join(' / ');
+    document.getElementById('xgb-lbl').textContent  = k.map(n => c[n].label).join(' / ');
+  } else {
+    document.getElementById('rf-conf').textContent  = (d.confidence*100).toFixed(1)+'%';
+    document.getElementById('rf-lbl').textContent   = d.verdict;
+    document.getElementById('m2-name').textContent  = 'EXPLANATION';
+    document.getElementById('xgb-conf').textContent = d.explanation_available ? 'YES' : 'NO';
+    document.getElementById('xgb-lbl').textContent  = d.explanation_available ? 'TreeSHAP' : 'model not explainable';
+  }
 
   const ab = document.getElementById('action-box');
   ab.textContent = d.recommended_action;
@@ -951,6 +961,10 @@ function showResult(d) {
 function renderExplanation(d) {
   const box = document.getElementById('xai-box');
   const ex = d.explanation;
+  if (d.explanation_available === false) {
+    box.innerHTML = `<div class="xai-title">◈ NO EXPLANATION</div><div class="xai-meta">${(d.explanation_note || '').replace(/</g,'&lt;')}${d.audit_record_id != null ? ' &nbsp;|&nbsp; audit record #' + d.audit_record_id + ' (explanation hash on-chain: zero)' : ''}</div>`;
+    box.style.display = 'block'; return;
+  }
   if (!ex || !ex.top_features || !ex.top_features.length) { box.style.display = 'none'; return; }
 
   const maxAbs = Math.max(...ex.top_features.map(f => Math.abs(f.contribution)), 1e-9);
@@ -965,7 +979,7 @@ function renderExplanation(d) {
   }).join('');
 
   box.innerHTML = `
-    <div class="xai-title">◈ WHY "${ex.target_class.toUpperCase()}"? — TOP FEATURES (TreeSHAP)</div>
+    <div class="xai-title">◈ WHY "${ex.target_class.toUpperCase()}"? — TOP FEATURES (${ex.method})</div>
     ${rows}
     <div class="xai-legend"><span class="s">■ pushes towards ${ex.target_class}</span> &nbsp; <span class="o">■ pushes away</span></div>
     <div class="xai-meta">explanation hash: ${ex.explanation_hash}${d.audit_record_id != null ? ' &nbsp;|&nbsp; audit record #' + d.audit_record_id : ''}</div>`;
@@ -985,12 +999,12 @@ function updateStats(d) {
   statsTotal++;
   if (d.is_threat) {
     statsThreats++;
-    document.getElementById('s-last').textContent = d.final_verdict.toUpperCase();
+    document.getElementById('s-last').textContent = d.verdict.toUpperCase();
     document.getElementById('s-last-time').textContent = new Date().toLocaleTimeString('en-GB');
   } else {
     statsBenign++;
   }
-  COUNTS[d.final_verdict] = (COUNTS[d.final_verdict]||0)+1;
+  COUNTS[d.verdict] = (COUNTS[d.verdict]||0)+1;
 
   document.getElementById('s-total').textContent   = statsTotal;
   document.getElementById('s-threats').textContent = statsThreats;
@@ -1066,7 +1080,7 @@ async function uploadCSV() {
   fd.append('file', csvFile);
 
   try {
-    const r = await fetch(`${API}/predict/csv`, { method:'POST', body: fd, signal: AbortSignal.timeout(30000) });
+    const r = await fetch(`${API}/predict/csv?model=${modelId()}`, { method:'POST', body: fd, signal: AbortSignal.timeout(30000) });
     if (!r.ok) { const err = await r.json(); throw new Error(err.detail || `HTTP ${r.status}`); }
     const d = await r.json();
 
@@ -1114,6 +1128,35 @@ function tsToTime(unix) {
   });
 }
 
+// ── Models (GET /models) ─────────────────────────────────────
+function modelId() { return document.getElementById('model-select').value || 'xgb_shipped_cfg'; }
+
+async function loadModels() {
+  const sel = document.getElementById('model-select');
+  try {
+    const d = await (await fetch(`${API}/models`, {signal: AbortSignal.timeout(4000)})).json();
+    sel.innerHTML = d.models.map(m =>
+      `<option value="${m.id}" ${m.id === d.default ? 'selected' : ''}>${m.id}${m.explainable ? ' (explainable)' : ''}</option>`).join('');
+  } catch(e) {
+    sel.innerHTML = '<option value="xgb_shipped_cfg">xgb_shipped_cfg</option>';
+  }
+}
+loadModels();
+
+// ── Verify one record against the chain (journal copy vs on-chain hash) ──
+async function verifyRecord(id, btn) {
+  btn.disabled = true;
+  try {
+    const d = await (await fetch(`${API}/blockchain/verify/${id}`, {signal: AbortSignal.timeout(8000)})).json();
+    const ok = d.status === 'match';
+    btn.textContent = ok ? '✓ match' : '✗ ' + d.status;
+    btn.style.color = ok ? 'var(--accent3)' : 'var(--accent2)';
+    btn.title = d.mismatches && d.mismatches.length ? 'differs: ' + d.mismatches.join(', ') : '';
+    addLog(`Verify record #${id}: ${d.status}${d.mismatches && d.mismatches.length ? ' (' + d.mismatches.join(', ') + ')' : ''}`, ok ? 'benign' : 'threat');
+  } catch(e) { btn.textContent = 'error'; }
+  btn.disabled = false;
+}
+
 async function loadBlockchainLogs() {
   const dot  = document.getElementById('bc-dot');
   const stxt = document.getElementById('bc-status-text');
@@ -1157,18 +1200,19 @@ async function loadBlockchainLogs() {
 
     // Newest first
     tbody.innerHTML = [...logs].reverse().map(r => {
-      const pillClass = SEV_PILL[r.severity] || 'pill-medium';
       const threatColor = r.is_threat ? 'var(--accent2)' : 'var(--accent3)';
+      const zero = '0x' + '0'.repeat(64);
+      const hasExpl = r.explanation_hash && r.explanation_hash !== zero;
       return `<tr>
         <td style="color:var(--muted)">${r.record_id}</td>
         <td style="color:var(--muted);font-size:.67rem">${tsToTime(r.timestamp)}</td>
-        <td style="color:${threatColor};font-weight:700;text-transform:uppercase">${r.threat_type}</td>
-        <td><span class="sev-pill ${pillClass}">${r.severity}</span></td>
-        <td style="color:var(--text)">${r.rf_prediction}</td>
-        <td style="color:var(--text)">${r.xgb_prediction}</td>
-        <td style="color:var(--accent)">${(r.rf_confidence*100).toFixed(1)}%</td>
-        <td style="color:var(--accent)">${(r.xgb_confidence*100).toFixed(1)}%</td>
-        <td style="color:var(--muted);font-size:.67rem;max-width:180px;overflow:hidden;text-overflow:ellipsis" title="${r.recommended_action}">${r.recommended_action}</td>
+        <td style="color:${threatColor};font-weight:700;text-transform:uppercase">${r.verdict}</td>
+        <td style="color:${threatColor}">${r.is_threat ? 'threat' : 'benign'}</td>
+        <td style="color:var(--text)">${r.model_id}</td>
+        <td style="color:var(--text)">${r.model_version}</td>
+        <td style="color:var(--muted);font-size:.67rem" title="${r.record_hash}">${r.record_hash.slice(0,10)}…</td>
+        <td style="color:${hasExpl ? 'var(--accent)' : 'var(--muted)'};font-size:.67rem" title="${r.explanation_hash}">${hasExpl ? r.explanation_hash.slice(0,10) + '…' : 'none (not explainable)'}</td>
+        <td><button class="btn btn-secondary" style="padding:.2rem .6rem;font-size:.62rem" onclick="verifyRecord(${r.record_id}, this)">Verify</button></td>
       </tr>`;
     }).join('');
 
